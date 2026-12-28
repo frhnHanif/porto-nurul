@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, Layers } from 'lucide-react';
+import { AutoSwitchImage, resolveMediaList } from '../components/AutoSwitchImage';
 import { CaseStudyModal } from '../components/CaseStudyModal';
 import { Lightbox } from '../components/Lightbox';
 import { ScrollReveal } from '../components/ScrollReveal';
-import { SmartImage } from '../components/SmartImage';
 import { useContent } from '../context/ContentContext';
 import { useLanguage } from '../context/LanguageContext';
 import type { DesignWorkItem, ProjectItem } from '../types/portfolio';
@@ -72,9 +72,17 @@ export function WorkArchivePage() {
               key={project.id}
               type="button"
               onClick={() => setSelectedProject(project)}
-              className="group grid w-full grid-cols-1 gap-4 p-6 text-left transition-colors hover:bg-surface-2 md:grid-cols-[64px_1fr_auto] md:items-center md:gap-6 sm:p-7"
+              className="group grid w-full grid-cols-1 gap-4 p-6 text-left transition-colors hover:bg-surface-2 md:grid-cols-[52px_148px_1fr_auto] md:items-center md:gap-5 sm:p-7"
             >
               <span className="font-mono text-sm font-bold text-accent">{project.code}</span>
+
+              <div className="overflow-hidden rounded-xl border border-line bg-surface-2">
+                <AutoSwitchImage
+                  photos={resolveMediaList(project.cover, project.gallery)}
+                  aspectRatio="16/10"
+                  compact
+                />
+              </div>
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -161,11 +169,10 @@ export function WorkArchivePage() {
               className="group mt-10 grid w-full grid-cols-1 overflow-hidden rounded-3xl border border-line bg-surface/90 text-left shadow-sm transition-all hover:border-accent-border hover:shadow-lg lg:grid-cols-[1.2fr_0.8fr]"
             >
               <div className="overflow-hidden border-b border-line bg-surface-2 p-2.5 lg:border-b-0 lg:border-r">
-                <SmartImage
-                  src={heroDesign.cover.src}
-                  alt={loc(heroDesign.cover.alt)}
-                  placeholderLabel={heroDesign.cover.placeholderLabel}
+                <AutoSwitchImage
+                  photos={resolveMediaList(heroDesign.cover, heroDesign.gallery)}
                   aspectRatio="16/10"
+                  showControls
                   className="h-full w-full rounded-2xl border border-line"
                 />
               </div>
@@ -224,11 +231,10 @@ export function WorkArchivePage() {
                 className="group flex h-full w-full flex-col overflow-hidden rounded-3xl border border-line bg-surface/90 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-accent-border hover:shadow-lg"
               >
                 <div className="border-b border-line bg-surface-2 p-2">
-                  <SmartImage
-                    src={item.cover.src}
-                    alt={loc(item.cover.alt)}
-                    placeholderLabel={item.cover.placeholderLabel}
+                  <AutoSwitchImage
+                    photos={resolveMediaList(item.cover, item.gallery)}
                     aspectRatio="4/3"
+                    showControls
                     className="rounded-2xl border border-line"
                   />
                 </div>

@@ -16,6 +16,7 @@ import { AdminLogin } from '../components/admin/AdminLogin';
 import { ContentTab } from '../components/admin/ContentTab';
 import { InboxBackupTab } from '../components/admin/InboxBackupTab';
 import { LayoutTab } from '../components/admin/LayoutTab';
+import type { DirectUploadFn } from '../components/admin/MediaSlotField';
 import { MediaTab } from '../components/admin/MediaTab';
 import { SmartImage } from '../components/SmartImage';
 import { useContent } from '../context/ContentContext';
@@ -29,6 +30,7 @@ import {
   type ContactMessageRow,
   type MediaAssetRow,
 } from '../lib/api';
+import { uploadFileSmart } from '../lib/mediaUpload';
 import type { PortfolioContent } from '../types/portfolio';
 
 type AdminTab = 'layout' | 'content' | 'media' | 'inbox';
@@ -37,7 +39,7 @@ export function EditMediaPage() {
   const { content, saveContent, isSaving } = useContent();
 
   const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
-  const [activeTab, setActiveTab] = useState<AdminTab>('layout');
+  const [activeTab, setActiveTab] = useState<AdminTab>('content');
   const [draft, setDraft] = useState<PortfolioContent>(content);
   const [dirty, setDirty] = useState(false);
 
@@ -113,9 +115,39 @@ export function EditMediaPage() {
     return <AdminLogin onSuccess={() => void refreshAuthAndData()} />;
   }
 
+  const handleDirectUpload: DirectUploadFn = async (files, category) => {
+    const cloudReady = Boolean(
+      authStatus?.dbConfigured && authStatus?.blobConfigured && authStatus?.authenticated
+    );
+    const uploaded: MediaAssetRow[] = [];
+    const errors: string[] = [];
+
+    for (const file of files) {
+      const res = await uploadFileSmart({ file, category, cloudReady });
+      if (res.ok && res.asset) {
+        uploaded.push(res.asset);
+      } else {
+        errors.push(res.error || `Failed to upload ${file.name}`);
+      }
+    }
+
+    if (uploaded.length > 0) {
+      setAssets((prev) => [...uploaded, ...prev]);
+      notify(
+        cloudReady
+          ? `Uploaded ${uploaded.length} file(s) & attached! Click "Save Changes".`
+          : `Attached ${uploaded.length} local preview file(s)! Click "Save Changes".`
+      );
+    }
+    if (errors.length > 0) {
+      notify(errors[0]);
+    }
+    return uploaded.map((a) => ({ url: a.url, filename: a.filename }));
+  };
+
   const tabs: Array<{ key: AdminTab; label: string; icon: typeof LayoutList }> = [
-    { key: 'layout', label: 'Layout & Navbar', icon: LayoutList },
     { key: 'content', label: 'Content CRUD', icon: FileText },
+    { key: 'layout', label: 'Layout & Navbar', icon: LayoutList },
     { key: 'media', label: `Media (${assets.length})`, icon: Images },
     { key: 'inbox', label: `Inbox & Backup (${messages.filter((m) => !m.is_read).length})`, icon: Inbox },
   ];
@@ -214,6 +246,7 @@ export function EditMediaPage() {
           draft={draft}
           onChange={handleDraftChange}
           onOpenPicker={(cb) => setPickerCallback(() => cb)}
+          onDirectUpload={handleDirectUpload}
         />
       )}
       {activeTab === 'media' && (

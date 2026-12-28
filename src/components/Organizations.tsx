@@ -1,86 +1,8 @@
-import { useState } from 'react';
-import { ChevronLeft, ChevronRight, MapPin, Sparkles } from 'lucide-react';
+import { MapPin, Sparkles } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
 import { useLanguage } from '../context/LanguageContext';
-import type { OrganizationItem } from '../types/portfolio';
+import { AutoSwitchImage } from './AutoSwitchImage';
 import { ScrollReveal } from './ScrollReveal';
-import { SmartImage } from './SmartImage';
-
-function OrgPhotoDeck({ org }: { org: OrganizationItem }) {
-  const { t, loc } = useLanguage();
-  const [index, setIndex] = useState(0);
-  const count = org.photos.length;
-
-  if (count === 0) return null;
-
-  const prev = () => setIndex((i) => (i - 1 + count) % count);
-  const next = () => setIndex((i) => (i + 1) % count);
-
-  return (
-    <div className="flex flex-col items-center">
-      <div className="relative h-[260px] w-full max-w-[420px] sm:h-[280px]">
-        {org.photos.map((photo, idx) => {
-          const offset = (idx - index + count) % count;
-          if (offset > 2) return null;
-          const isFront = offset === 0;
-          const rot = offset === 0 ? 0 : offset === 1 ? 3.5 : -3.5;
-          const tx = offset === 0 ? 0 : offset === 1 ? 10 : -10;
-          const ty = offset * 8;
-          const scale = 1 - offset * 0.05;
-          const opacity = isFront ? 1 : 0.72 - offset * 0.14;
-
-          return (
-            <button
-              key={`${org.id}-photo-${idx}`}
-              type="button"
-              onClick={next}
-              style={{
-                transform: `translate(${tx}px, ${ty}px) rotate(${rot}deg) scale(${scale})`,
-                opacity,
-                zIndex: 25 - offset * 5,
-              }}
-              className={`absolute inset-0 overflow-hidden rounded-2xl border bg-surface p-2 transition-all duration-300 ease-out ${
-                isFront ? 'border-accent-border shadow-xl' : 'border-line shadow-md'
-              }`}
-            >
-              <SmartImage
-                src={photo.src}
-                alt={loc(photo.alt)}
-                placeholderLabel={photo.placeholderLabel}
-                aspectRatio={photo.aspectRatio || '4/3'}
-                className="h-full w-full rounded-xl border border-line"
-              />
-            </button>
-          );
-        })}
-      </div>
-
-      {count > 1 && (
-        <div className="mt-6 flex items-center gap-3">
-          <button
-            type="button"
-            onClick={prev}
-            aria-label={t.organizations.prevPhoto}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-accent-border hover:text-accent"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <span className="font-mono text-[11px] text-muted">
-            {index + 1} {t.organizations.photoCounterOf} {count}
-          </span>
-          <button
-            type="button"
-            onClick={next}
-            aria-label={t.organizations.nextPhoto}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-accent-border hover:text-accent"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
 
 export function Organizations() {
   const { content } = useContent();
@@ -126,8 +48,22 @@ export function Organizations() {
                   </div>
                 </div>
 
-                <div className={reverse ? 'lg:order-1' : ''}>
-                  <OrgPhotoDeck org={org} />
+                {/* Single clean editorial frame with 5s auto-switch when >1 photo */}
+                <div className={`flex justify-center ${reverse ? 'lg:order-1' : ''}`}>
+                  <div className="relative w-full max-w-[440px]">
+                    <div
+                      className="pointer-events-none absolute -bottom-2.5 -right-2.5 h-full w-full rounded-2xl border border-line bg-surface-2"
+                      aria-hidden="true"
+                    />
+                    <div className="relative overflow-hidden rounded-2xl border border-accent-border/60 bg-surface p-2 shadow-lg">
+                      <AutoSwitchImage
+                        photos={org.photos}
+                        aspectRatio="4/3"
+                        showControls
+                        className="rounded-xl border border-line"
+                      />
+                    </div>
+                  </div>
                 </div>
               </article>
             </ScrollReveal>

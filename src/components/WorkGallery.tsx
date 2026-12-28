@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
 import { useLanguage } from '../context/LanguageContext';
+import { AutoSwitchImage, resolveMediaList } from './AutoSwitchImage';
 import { ScrollReveal } from './ScrollReveal';
-import { SmartImage } from './SmartImage';
 
 export function WorkGallery() {
   const { content } = useContent();
@@ -20,10 +20,25 @@ export function WorkGallery() {
       period: p.period,
       summary: p.summary,
       metrics: p.metrics.slice(0, 3),
-      cover: p.cover,
+      photos: resolveMediaList(p.cover, p.gallery),
       targetHash: `/work?project=${p.id}#engineering`,
     }));
-    return [...eng, content.designShowcaseSlide];
+    const dSlide = content.designShowcaseSlide;
+    return [
+      ...eng,
+      {
+        id: dSlide.id,
+        category: dSlide.category,
+        title: dSlide.title,
+        shortTitle: dSlide.shortTitle,
+        organization: dSlide.organization,
+        period: dSlide.period,
+        summary: dSlide.summary,
+        metrics: dSlide.metrics,
+        photos: resolveMediaList(dSlide.cover, dSlide.gallery),
+        targetHash: dSlide.targetHash,
+      },
+    ];
   }, [content.projects, content.designShowcaseSlide]);
 
   const [activeIndex, setActiveIndex] = useState(0);
@@ -123,10 +138,8 @@ export function WorkGallery() {
                     : 'border-line shadow-lg hover:border-accent-border/60'
                 }`}
               >
-                <SmartImage
-                  src={slide.cover.src}
-                  alt={loc(slide.cover.alt)}
-                  placeholderLabel={slide.cover.placeholderLabel}
+                <AutoSwitchImage
+                  photos={slide.photos}
                   aspectRatio="16/10"
                   className="rounded-xl border border-line"
                 />
@@ -178,10 +191,8 @@ export function WorkGallery() {
                     isFront ? 'border-accent-border shadow-xl' : 'border-line shadow-md'
                   }`}
                 >
-                  <SmartImage
-                    src={slide.cover.src}
-                    alt={loc(slide.cover.alt)}
-                    placeholderLabel={slide.cover.placeholderLabel}
+                  <AutoSwitchImage
+                    photos={slide.photos}
                     aspectRatio="16/10"
                     className="h-full w-full rounded-xl border border-line"
                   />

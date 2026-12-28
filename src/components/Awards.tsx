@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { Award, Trophy } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
 import { useLanguage } from '../context/LanguageContext';
+import { AutoSwitchImage, resolveMediaList } from './AutoSwitchImage';
 import { ScrollReveal } from './ScrollReveal';
-import { SmartImage } from './SmartImage';
 
 type TierFilter = 'all' | 'international' | 'national';
 
@@ -26,15 +26,14 @@ export function Awards() {
       </ScrollReveal>
 
       <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-[340px_1fr] lg:items-start lg:gap-12">
-        {/* Left: Awards Collage Dummy Slot */}
+        {/* Left: Awards Collage 1-Frame AutoSwitch */}
         <ScrollReveal delay={60}>
           <div className="mx-auto w-full max-w-[340px] lg:mx-0">
             <div className="overflow-hidden rounded-3xl border border-line bg-surface p-2 shadow-sm">
-              <SmartImage
-                src={content.awardsCollage.src}
-                alt={loc(content.awardsCollage.alt)}
-                placeholderLabel={content.awardsCollage.placeholderLabel}
+              <AutoSwitchImage
+                photos={resolveMediaList(content.awardsCollage, content.awardsCollageGallery)}
                 aspectRatio={content.awardsCollage.aspectRatio || '4/5'}
+                showControls
                 className="rounded-2xl border border-line"
               />
             </div>
@@ -77,22 +76,33 @@ export function Awards() {
             <div className="space-y-3">
               {filteredAwards.map((item) => {
                 const isIntl = item.tier === 'international';
+                const hasPhotos = Array.isArray(item.photos) && item.photos.length > 0;
                 return (
                   <div
                     key={item.id}
-                    className="flex items-start justify-between gap-4 rounded-2xl border border-line bg-surface/90 p-4 shadow-sm transition-all hover:border-accent-border hover:shadow-md"
+                    className="flex items-center justify-between gap-4 rounded-2xl border border-line bg-surface/90 p-4 shadow-sm transition-all hover:border-accent-border hover:shadow-md"
                   >
-                    <div className="flex items-start gap-3.5">
-                      <div
-                        className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
-                          isIntl
-                            ? 'border-accent-border bg-accent-soft text-accent'
-                            : 'border-line bg-surface-2 text-ink'
-                        }`}
-                      >
-                        {isIntl ? <Trophy className="h-4 w-4" /> : <Award className="h-4 w-4" />}
-                      </div>
-                      <div>
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      {hasPhotos ? (
+                        <div className="w-20 shrink-0 overflow-hidden rounded-xl border border-line bg-surface-2 sm:w-24">
+                          <AutoSwitchImage
+                            photos={item.photos!}
+                            aspectRatio="4/3"
+                            compact
+                          />
+                        </div>
+                      ) : (
+                        <div
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+                            isIntl
+                              ? 'border-accent-border bg-accent-soft text-accent'
+                              : 'border-line bg-surface-2 text-ink'
+                          }`}
+                        >
+                          {isIntl ? <Trophy className="h-4 w-4" /> : <Award className="h-4 w-4" />}
+                        </div>
+                      )}
+                      <div className="min-w-0">
                         <h3 className="text-sm font-bold leading-snug text-ink sm:text-[15px]">
                           {loc(item.title)}
                         </h3>

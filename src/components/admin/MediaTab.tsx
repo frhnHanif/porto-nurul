@@ -3,10 +3,10 @@ import { Check, Copy, FileText, Link2, Loader2, Trash2, Upload } from 'lucide-re
 import {
   addMediaByUrl,
   deleteMediaAsset,
-  uploadMediaAsset,
   type AuthStatus,
   type MediaAssetRow,
 } from '../../lib/api';
+import { uploadFileSmart } from '../../lib/mediaUpload';
 import type { PortfolioContent } from '../../types/portfolio';
 import { SmartImage } from '../SmartImage';
 
@@ -19,43 +19,11 @@ interface MediaTabProps {
   onNotify: (msg: string) => void;
 }
 
-const MAX_UPLOAD_BYTES = Math.floor(3.2 * 1024 * 1024);
-
 function formatBytes(bytes: number | null): string {
   if (!bytes) return 'External';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-function readAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error('Failed to read file'));
-    reader.readAsDataURL(file);
-  });
-}
-
-async function compressImageIfNeeded(file: File): Promise<string> {
-  const dataUrl = await readAsDataUrl(file);
-  if (!file.type.startsWith('image/') || file.type === 'image/gif') return dataUrl;
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const maxWidth = 1200;
-      const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return resolve(dataUrl);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      resolve(canvas.toDataURL('image/webp', 0.8));
-    };
-    img.onerror = () => resolve(dataUrl);
-    img.src = dataUrl;
-  });
 }
 
 export function MediaTab({
@@ -97,11 +65,33 @@ export function MediaTab({
     draft.designWorks.forEach((d) => {
       opts.push({ key: `design:${d.id}`, label: `Design ${d.code}: ${d.title.en}` });
     });
+    draft.experiences.forEach((ex) => {
+      opts.push({ key: `exp:${ex.id}`, label: `Experience: ${ex.company}` });
+    });
+    draft.trainings.forEach((tr) => {
+      opts.push({ key: `tr:${tr.id}`, label: `Training: ${tr.title}` });
+    });
+    draft.awards.forEach((aw) => {
+      opts.push({ key: `aw:${aw.id}`, label: `Award: ${aw.title.en}` });
+    });
     draft.organizations.forEach((o) => {
-      opts.push({ key: `org:${o.id}`, label: `Org Photo 1: ${o.name}` });
+      opts.push({ key: `org:${o.id}`, label: `Org Photo: ${o.name}` });
     });
     return opts;
   }, [draft]);
+
+  const appendToMediaList = (list: MediaTabProps['draft']['projects'][0]['cover'][], url: string, label: string, ratio: string) => {
+    const real = list.filter((x) => Boolean(x.src?.trim()));
+    return [
+      ...real,
+      {
+        src: url,
+        alt: { en: label, id: label },
+        placeholderLabel: `${label} ${real.length + 1}`,
+        aspectRatio: ratio,
+      },
+    ];
+  };
 
   const assignToSlot = (url: string, slotKey: string) => {
     if (!slotKey) return;
@@ -142,80 +132,75 @@ export function MediaTab({
           d.id === id ? { ...d, cover: { ...d.cover, src: url } } : d
         ),
       });
+    } else if (slotKey.startsWith('exp:')) {
+      const id = slotKey.slice(4);
+      onChange({
+        ...draft,
+        experiences: draft.experiences.map((ex) =>
+          ex.id === id
+            ? { ...ex, photos: appendToMediaList(ex.photos ?? [], url, ex.company, '16/10') }
+            : ex
+        ),
+      });
+    } else if (slotKey.startsWith('tr:')) {
+      const id = slotKey.slice(3);
+      onChange({
+        ...draft,
+        trainings: draft.trainings.map((tr) =>
+          tr.id === id
+            ? { ...tr, photos: appendToMediaList(tr.photos ?? [], url, tr.title, '16/10') }
+            : tr
+        ),
+      });
+    } else if (slotKey.startsWith('aw:')) {
+      const id = slotKey.slice(3);
+      onChange({
+        ...draft,
+        awards: draft.awards.map((aw) =>
+          aw.id === id
+            ? { ...aw, photos: appendToMediaList(aw.photos ?? [], url, aw.title.en, '4/3') }
+            : aw
+        ),
+      });
     } else if (slotKey.startsWith('org:')) {
       const id = slotKey.slice(4);
       onChange({
         ...draft,
-        organizations: draft.organizations.map((o) => {
-          if (o.id !== id) return o;
-          const nextPhotos =
-            o.photos.length > 0
-              ? o.photos.map((ph, i) => (i === 0 ? { ...ph, src: url } : ph))
-              : [
-                  {
-                    src: url,
-                    alt: { en: o.name, id: o.name },
-                    placeholderLabel: `${o.name} Photo 1`,
-                    aspectRatio: '4/3',
-                  },
-                ];
-          return { ...o, photos: nextPhotos };
-        }),
+        organizations: draft.organizations.map((o) =>
+          o.id === id
+            ? { ...o, photos: appendToMediaList(o.photos, url, o.name, '4/3') }
+            : o
+        ),
       });
     }
     onNotify('Assigned to slot! Click "Save Changes" to persist.');
   };
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
     setError(null);
-
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setError('File size exceeds 3.2 MB limit. Please compress the image before uploading.');
-      e.target.value = '';
-      return;
-    }
-
     setUploading(true);
     try {
-      if (cloudReady) {
-        const base64Data = await readAsDataUrl(file);
-        const res = await uploadMediaAsset({
-          filename: file.name,
-          mimeType: file.type,
-          base64Data,
-          category,
-          altEn,
-          altId,
-        });
+      const added: MediaAssetRow[] = [];
+      for (const file of files) {
+        const res = await uploadFileSmart({ file, category, altEn, altId, cloudReady });
         if (!res.ok || !res.asset) {
           setError(res.error || 'Upload failed.');
         } else {
-          onAssetsChange([res.asset, ...assets]);
-          setAltEn('');
-          setAltId('');
-          onNotify(`Uploaded ${res.asset.filename} to Vercel Blob.`);
+          added.push(res.asset);
         }
-      } else {
-        const dataUrl = await compressImageIfNeeded(file);
-        const localAsset: MediaAssetRow = {
-          id: Date.now(),
-          url: dataUrl,
-          blob_pathname: null,
-          filename: file.name,
-          mime_type: file.type,
-          size_bytes: file.size,
-          category,
-          alt_en: altEn,
-          alt_id: altId,
-          created_at: new Date().toISOString(),
-        };
-        onAssetsChange([localAsset, ...assets]);
-        onNotify('Added to local session preview (connect Vercel Blob for permanent CDN storage).');
       }
-    } catch {
-      setError('Failed to process selected file.');
+      if (added.length > 0) {
+        onAssetsChange([...added, ...assets]);
+        setAltEn('');
+        setAltId('');
+        onNotify(
+          cloudReady
+            ? `Uploaded ${added.length} file(s) to Vercel Blob.`
+            : `Added ${added.length} file(s) to local session library.`
+        );
+      }
     } finally {
       setUploading(false);
       e.target.value = '';
@@ -295,6 +280,13 @@ export function MediaTab({
 
   return (
     <div className="space-y-6">
+      <div className="rounded-2xl border border-accent-border bg-accent-soft p-4 text-xs leading-relaxed text-ink">
+        <strong>Tip cepat:</strong> Anda juga bisa upload 1 atau banyak foto langsung dari dalam
+        tab <strong>Content CRUD</strong> (pada tiap item Project, Design, Experience, Training,
+        Award, &amp; Organization). Semua file yang di-upload langsung otomatis ikut tercatat di
+        Library ini.
+      </div>
+
       {!cloudReady && (
         <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-800 dark:text-amber-300">
           <strong>Local Session Mode:</strong> Vercel Blob storage is not yet active on this server.
@@ -308,7 +300,7 @@ export function MediaTab({
         <div className="rounded-2xl border border-line bg-surface p-5">
           <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
             <Upload className="h-4 w-4 text-accent" />
-            <span>Upload File (JPG, PNG, WebP, GIF, PDF · max 3.2 MB)</span>
+            <span>Upload Files (JPG, PNG, WebP, GIF, PDF · max 3.2 MB each)</span>
           </h3>
           <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             <select
@@ -320,6 +312,8 @@ export function MediaTab({
               <option value="profile">profile</option>
               <option value="projects">projects</option>
               <option value="design">design</option>
+              <option value="experience">experience</option>
+              <option value="trainings">trainings</option>
               <option value="organizations">organizations</option>
               <option value="awards">awards</option>
               <option value="docs">docs (PDF)</option>
@@ -343,6 +337,7 @@ export function MediaTab({
           <input
             ref={fileRef}
             type="file"
+            multiple
             accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
             onChange={handleFileChange}
             className="hidden"
@@ -361,7 +356,7 @@ export function MediaTab({
             ) : (
               <>
                 <Upload className="h-4 w-4" />
-                <span>Choose Image or PDF to Upload</span>
+                <span>Choose Image(s) or PDF to Upload</span>
               </>
             )}
           </button>
@@ -413,8 +408,7 @@ export function MediaTab({
         </h3>
         {assets.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-line bg-surface p-10 text-center text-xs text-muted">
-            No media uploaded yet. Upload a photo or add an external URL above to assign it to any
-            portfolio slot.
+            No media uploaded yet. Upload files here or directly inside Content CRUD.
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -451,7 +445,6 @@ export function MediaTab({
                       </p>
                     </div>
 
-                    {/* 1-Click Assign to Slot */}
                     <div className="flex gap-1.5">
                       <select
                         value={selectedSlot}

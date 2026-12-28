@@ -51,6 +51,7 @@ export interface ProjectItem {
   metrics: MetricItem[];
   highlightBadge?: LocalizedText;
   cover: MediaSlot;
+  gallery?: MediaSlot[];
   hasCustomDmaicDiagram?: boolean;
   targetHash: string;
 }
@@ -95,6 +96,7 @@ export interface ExperienceItem {
   location: string;
   responsibilities: LocalizedText[];
   skills: string[];
+  photos?: MediaSlot[];
 }
 
 export interface OrganizationItem {
@@ -114,6 +116,7 @@ export interface TrainingItem {
   issuer: string;
   year: string;
   focus: LocalizedText;
+  photos?: MediaSlot[];
 }
 
 export interface AwardItem {
@@ -122,6 +125,7 @@ export interface AwardItem {
   event: string;
   year: string;
   tier: 'international' | 'national';
+  photos?: MediaSlot[];
 }
 
 export interface CurrentlyItem {
@@ -197,6 +201,7 @@ export interface PortfolioContent {
     summary: LocalizedText;
     metrics: MetricItem[];
     cover: MediaSlot;
+    gallery?: MediaSlot[];
     targetHash: string;
   };
   designWorks: DesignWorkItem[];
@@ -205,6 +210,7 @@ export interface PortfolioContent {
   trainings: TrainingItem[];
   awards: AwardItem[];
   awardsCollage: MediaSlot;
+  awardsCollageGallery?: MediaSlot[];
   contact: {
     headlineLead: LocalizedText;
     headlineAccent: LocalizedText;

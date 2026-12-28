@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2, Upload } from 'lucide-react';
 import type {
   AwardItem,
   DesignWorkItem,
@@ -12,12 +12,14 @@ import type {
   ProjectItem,
   TrainingItem,
 } from '../../types/portfolio';
-import { MediaSlotField } from './MediaSlotField';
+import { MediaGalleryField } from './MediaGalleryField';
+import { MediaSlotField, type DirectUploadFn } from './MediaSlotField';
 
 interface ContentTabProps {
   draft: PortfolioContent;
   onChange: (next: PortfolioContent) => void;
   onOpenPicker: (onSelect: (url: string) => void) => void;
+  onDirectUpload: DirectUploadFn;
 }
 
 type GroupKey =
@@ -49,12 +51,28 @@ function emptySlot(label: string, ratio = '16/10'): MediaSlot {
   return { src: '', alt: { en: label, id: label }, placeholderLabel: label, aspectRatio: ratio };
 }
 
+function splitCoverAndGallery(
+  all: MediaSlot[],
+  fallbackLabel: string,
+  ratio: string
+): { cover: MediaSlot; gallery: MediaSlot[] } {
+  if (all.length === 0) {
+    return { cover: emptySlot(fallbackLabel, ratio), gallery: [] };
+  }
+  return { cover: all[0], gallery: all.slice(1) };
+}
+
 const inputCls =
   'w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink placeholder:text-muted/60 focus:border-accent focus:outline-none';
 const labelCls =
   'mb-1 block font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-muted';
 
-export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
+export function ContentTab({
+  draft,
+  onChange,
+  onOpenPicker,
+  onDirectUpload,
+}: ContentTabProps) {
   const [group, setGroup] = useState<GroupKey>('profile');
   const [edLang, setEdLang] = useState<Language>('en');
 
@@ -71,12 +89,17 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
     { key: 'contact', label: 'Contact' },
   ];
 
-  const updateLocalized = (
-    obj: LocalizedText,
-    val: string
-  ): LocalizedText => ({ ...obj, [edLang]: val });
+  const updateLocalized = (obj: LocalizedText, val: string): LocalizedText => ({
+    ...obj,
+    [edLang]: val,
+  });
 
-  const renderReorderBtns = (idx: number, len: number, onMove: (d: -1 | 1) => void, onDel: () => void) => (
+  const renderReorderBtns = (
+    idx: number,
+    len: number,
+    onMove: (d: -1 | 1) => void,
+    onDel: () => void
+  ) => (
     <div className="flex items-center gap-1">
       <button
         type="button"
@@ -231,11 +254,31 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
                 value={draft.profile.cvUrl}
                 onChange={(e) => onChange({ ...draft, profile: { ...draft.profile, cvUrl: e.target.value } })}
               />
+              <label
+                className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg bg-accent px-2.5 text-white hover:opacity-90"
+                title="Upload CV PDF"
+              >
+                <Upload className="h-4 w-4" />
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const res = await onDirectUpload([file], 'docs');
+                    if (res[0]) {
+                      onChange({ ...draft, profile: { ...draft.profile, cvUrl: res[0].url } });
+                    }
+                    e.target.value = '';
+                  }}
+                />
+              </label>
               <button
                 type="button"
                 onClick={() => onOpenPicker((url) => onChange({ ...draft, profile: { ...draft.profile, cvUrl: url } }))}
                 className="shrink-0 rounded-lg border border-accent-border bg-accent-soft px-2.5 text-accent"
-                title="Pick PDF"
+                title="Pick PDF from Library"
               >
                 <ImagePlus className="h-4 w-4" />
               </button>
@@ -251,6 +294,29 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
                   onChange({ ...draft, profile: { ...draft.profile, portfolioPdfUrl: e.target.value } })
                 }
               />
+              <label
+                className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg bg-accent px-2.5 text-white hover:opacity-90"
+                title="Upload Full Portfolio PDF"
+              >
+                <Upload className="h-4 w-4" />
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const res = await onDirectUpload([file], 'docs');
+                    if (res[0]) {
+                      onChange({
+                        ...draft,
+                        profile: { ...draft.profile, portfolioPdfUrl: res[0].url },
+                      });
+                    }
+                    e.target.value = '';
+                  }}
+                />
+              </label>
               <button
                 type="button"
                 onClick={() =>
@@ -259,7 +325,7 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
                   )
                 }
                 className="shrink-0 rounded-lg border border-accent-border bg-accent-soft px-2.5 text-accent"
-                title="Pick PDF"
+                title="Pick PDF from Library"
               >
                 <ImagePlus className="h-4 w-4" />
               </button>
@@ -311,9 +377,11 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
             </div>
             <MediaSlotField
               label="Hero Portrait"
+              category="profile"
               slot={draft.hero.portrait}
               onChange={(portrait) => onChange({ ...draft, hero: { ...draft.hero, portrait } })}
               onOpenPicker={onOpenPicker}
+              onDirectUpload={onDirectUpload}
             />
           </div>
 
@@ -364,9 +432,11 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
             </div>
             <MediaSlotField
               label="About Formal Portrait"
+              category="profile"
               slot={draft.about.portrait}
               onChange={(portrait) => onChange({ ...draft, about: { ...draft.about, portrait } })}
               onOpenPicker={onOpenPicker}
+              onDirectUpload={onDirectUpload}
             />
 
             {/* Stats */}
@@ -471,7 +541,10 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
               </div>
               <div className="space-y-2">
                 {draft.about.traits.map((tr, idx) => (
-                  <div key={tr.id} className="grid grid-cols-1 gap-2 rounded-xl border border-line bg-surface-2 p-3 sm:grid-cols-[120px_1fr_1fr_auto]">
+                  <div
+                    key={tr.id}
+                    className="grid grid-cols-1 gap-2 rounded-xl border border-line bg-surface-2 p-3 sm:grid-cols-[120px_1fr_1fr_auto]"
+                  >
                     <input
                       className={inputCls}
                       value={tr.label[edLang]}
@@ -521,11 +594,18 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
                     {renderReorderBtns(
                       idx,
                       draft.about.traits.length,
-                      (d) => onChange({ ...draft, about: { ...draft.about, traits: swap(draft.about.traits, idx, d) } }),
+                      (d) =>
+                        onChange({
+                          ...draft,
+                          about: { ...draft.about, traits: swap(draft.about.traits, idx, d) },
+                        }),
                       () =>
                         onChange({
                           ...draft,
-                          about: { ...draft.about, traits: draft.about.traits.filter((_, i) => i !== idx) },
+                          about: {
+                            ...draft.about,
+                            traits: draft.about.traits.filter((_, i) => i !== idx),
+                          },
                         })
                     )}
                   </div>
@@ -567,7 +647,10 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
                     ...draft,
                     capabilities: {
                       ...draft.capabilities,
-                      tools: [...draft.capabilities.tools, { name: 'New Tool', group: 'engineering', monogram: 'NT' }],
+                      tools: [
+                        ...draft.capabilities.tools,
+                        { name: 'New Tool', group: 'engineering', monogram: 'NT' },
+                      ],
                     },
                   })
                 }
@@ -650,9 +733,7 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
 
           {draft.capabilities.bentos.map((b, idx) => (
             <div key={b.id} className="space-y-3 rounded-2xl border border-line bg-surface p-5">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-bold text-accent">Bento {b.number}</span>
-              </div>
+              <span className="font-mono text-xs font-bold text-accent">Bento {b.number}</span>
               <input
                 className={inputCls}
                 value={b.title[edLang]}
@@ -678,7 +759,9 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
                     capabilities: {
                       ...draft.capabilities,
                       bentos: draft.capabilities.bentos.map((x, i) =>
-                        i === idx ? { ...x, description: updateLocalized(x.description, e.target.value) } : x
+                        i === idx
+                          ? { ...x, description: updateLocalized(x.description, e.target.value) }
+                          : x
                       ),
                     },
                   })
@@ -704,6 +787,7 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
               />
               <MediaSlotField
                 label={`Bento ${b.number} Visual`}
+                category="general"
                 slot={b.visualSlot}
                 onChange={(visualSlot) =>
                   onChange({
@@ -717,13 +801,14 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
                   })
                 }
                 onOpenPicker={onOpenPicker}
+                onDirectUpload={onDirectUpload}
               />
             </div>
           ))}
         </div>
       )}
 
-      {/* Group 4: Engineering Projects */}
+      {/* Group 4: Engineering Projects (Multi-Photo 5s AutoSwitch) */}
       {group === 'projects' && (
         <div className="space-y-4">
           <button
@@ -744,6 +829,7 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
                 tools: [],
                 metrics: [],
                 cover: emptySlot(`${code} • New Project`, '16/10'),
+                gallery: [],
                 targetHash: '/work#engineering',
               };
               onChange({ ...draft, projects: [...draft.projects, item] });
@@ -753,157 +839,195 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
             <Plus className="h-4 w-4" /> Add Engineering Project
           </button>
 
-          {draft.projects.map((p, idx) => (
-            <div key={p.id} className="space-y-3 rounded-2xl border border-line bg-surface p-5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-bold text-accent">
-                  #{p.code} — {p.shortTitle.en}
-                </span>
-                {renderReorderBtns(
-                  idx,
-                  draft.projects.length,
-                  (d) =>
-                    onChange({
-                      ...draft,
-                      projects: swap(draft.projects, idx, d).map((x, i) => ({
-                        ...x,
-                        code: String(i + 1).padStart(2, '0'),
-                      })),
-                    }),
-                  () =>
-                    onChange({
-                      ...draft,
-                      projects: draft.projects.filter((_, i) => i !== idx),
-                    })
-                )}
-              </div>
+          {draft.projects.map((p, idx) => {
+            const combined = [p.cover, ...(p.gallery ?? [])];
+            return (
+              <div key={p.id} className="space-y-3 rounded-2xl border border-line bg-surface p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-accent">
+                    #{p.code} — {p.shortTitle.en}
+                  </span>
+                  {renderReorderBtns(
+                    idx,
+                    draft.projects.length,
+                    (d) =>
+                      onChange({
+                        ...draft,
+                        projects: swap(draft.projects, idx, d).map((x, i) => ({
+                          ...x,
+                          code: String(i + 1).padStart(2, '0'),
+                        })),
+                      }),
+                    () =>
+                      onChange({
+                        ...draft,
+                        projects: draft.projects.filter((_, i) => i !== idx),
+                      })
+                  )}
+                </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className={labelCls}>Full Title ({edLang.toUpperCase()})</label>
-                  <input
-                    className={inputCls}
-                    value={p.title[edLang]}
-                    onChange={(e) =>
-                      onChange({
-                        ...draft,
-                        projects: draft.projects.map((x, i) =>
-                          i === idx ? { ...x, title: updateLocalized(x.title, e.target.value) } : x
-                        ),
-                      })
-                    }
-                  />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className={labelCls}>Full Title ({edLang.toUpperCase()})</label>
+                    <input
+                      className={inputCls}
+                      value={p.title[edLang]}
+                      onChange={(e) =>
+                        onChange({
+                          ...draft,
+                          projects: draft.projects.map((x, i) =>
+                            i === idx ? { ...x, title: updateLocalized(x.title, e.target.value) } : x
+                          ),
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Short Title ({edLang.toUpperCase()})</label>
+                    <input
+                      className={inputCls}
+                      value={p.shortTitle[edLang]}
+                      onChange={(e) =>
+                        onChange({
+                          ...draft,
+                          projects: draft.projects.map((x, i) =>
+                            i === idx
+                              ? { ...x, shortTitle: updateLocalized(x.shortTitle, e.target.value) }
+                              : x
+                          ),
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Organization ({edLang.toUpperCase()})</label>
+                    <input
+                      className={inputCls}
+                      value={p.organization[edLang]}
+                      onChange={(e) =>
+                        onChange({
+                          ...draft,
+                          projects: draft.projects.map((x, i) =>
+                            i === idx
+                              ? { ...x, organization: updateLocalized(x.organization, e.target.value) }
+                              : x
+                          ),
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Period</label>
+                    <input
+                      className={inputCls}
+                      value={p.period}
+                      onChange={(e) =>
+                        onChange({
+                          ...draft,
+                          projects: draft.projects.map((x, i) =>
+                            i === idx ? { ...x, period: e.target.value } : x
+                          ),
+                        })
+                      }
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className={labelCls}>Short Title ({edLang.toUpperCase()})</label>
-                  <input
-                    className={inputCls}
-                    value={p.shortTitle[edLang]}
-                    onChange={(e) =>
-                      onChange({
-                        ...draft,
-                        projects: draft.projects.map((x, i) =>
-                          i === idx ? { ...x, shortTitle: updateLocalized(x.shortTitle, e.target.value) } : x
-                        ),
-                      })
-                    }
-                  />
-                </div>
-                <div>
-                  <label className={labelCls}>Organization ({edLang.toUpperCase()})</label>
-                  <input
-                    className={inputCls}
-                    value={p.organization[edLang]}
-                    onChange={(e) =>
-                      onChange({
-                        ...draft,
-                        projects: draft.projects.map((x, i) =>
-                          i === idx ? { ...x, organization: updateLocalized(x.organization, e.target.value) } : x
-                        ),
-                      })
-                    }
-                  />
-                </div>
-                <div>
-                  <label className={labelCls}>Period</label>
-                  <input
-                    className={inputCls}
-                    value={p.period}
-                    onChange={(e) =>
-                      onChange({
-                        ...draft,
-                        projects: draft.projects.map((x, i) =>
-                          i === idx ? { ...x, period: e.target.value } : x
-                        ),
-                      })
-                    }
-                  />
-                </div>
-              </div>
 
-              <div>
-                <label className={labelCls}>Summary ({edLang.toUpperCase()})</label>
-                <textarea
-                  rows={2}
-                  className={inputCls}
-                  value={p.summary[edLang]}
-                  onChange={(e) =>
+                <div>
+                  <label className={labelCls}>Summary ({edLang.toUpperCase()})</label>
+                  <textarea
+                    rows={2}
+                    className={inputCls}
+                    value={p.summary[edLang]}
+                    onChange={(e) =>
+                      onChange({
+                        ...draft,
+                        projects: draft.projects.map((x, i) =>
+                          i === idx ? { ...x, summary: updateLocalized(x.summary, e.target.value) } : x
+                        ),
+                      })
+                    }
+                  />
+                </div>
+
+                <div>
+                  <label className={labelCls}>Tools (comma-separated)</label>
+                  <input
+                    className={inputCls}
+                    value={p.tools.join(', ')}
+                    onChange={(e) =>
+                      onChange({
+                        ...draft,
+                        projects: draft.projects.map((x, i) =>
+                          i === idx
+                            ? {
+                                ...x,
+                                tools: e.target.value
+                                  .split(',')
+                                  .map((t) => t.trim())
+                                  .filter(Boolean),
+                              }
+                            : x
+                        ),
+                      })
+                    }
+                  />
+                </div>
+
+                <MediaGalleryField
+                  label={`Project ${p.code} Photos`}
+                  photos={combined}
+                  defaultAspectRatio="16/10"
+                  category="projects"
+                  baseLabel={p.shortTitle.en || `Project ${p.code}`}
+                  onChange={(nextList) => {
+                    const { cover, gallery } = splitCoverAndGallery(
+                      nextList,
+                      `${p.code} • ${p.shortTitle.en}`,
+                      '16/10'
+                    );
                     onChange({
                       ...draft,
                       projects: draft.projects.map((x, i) =>
-                        i === idx ? { ...x, summary: updateLocalized(x.summary, e.target.value) } : x
+                        i === idx ? { ...x, cover, gallery } : x
                       ),
-                    })
-                  }
+                    });
+                  }}
+                  onOpenPicker={onOpenPicker}
+                  onDirectUpload={onDirectUpload}
                 />
               </div>
-
-              <div>
-                <label className={labelCls}>Tools (comma-separated)</label>
-                <input
-                  className={inputCls}
-                  value={p.tools.join(', ')}
-                  onChange={(e) =>
-                    onChange({
-                      ...draft,
-                      projects: draft.projects.map((x, i) =>
-                        i === idx
-                          ? { ...x, tools: e.target.value.split(',').map((t) => t.trim()).filter(Boolean) }
-                          : x
-                      ),
-                    })
-                  }
-                />
-              </div>
-
-              <MediaSlotField
-                label={`Project ${p.code} Cover`}
-                slot={p.cover}
-                onChange={(cover) =>
-                  onChange({
-                    ...draft,
-                    projects: draft.projects.map((x, i) => (i === idx ? { ...x, cover } : x)),
-                  })
-                }
-                onOpenPicker={onOpenPicker}
-              />
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
-      {/* Group 5: Design Works */}
+      {/* Group 5: Design Works (Multi-Photo 5s AutoSwitch) */}
       {group === 'design' && (
         <div className="space-y-4">
           <div className="rounded-2xl border border-line bg-surface p-5">
-            <h3 className="mb-3 text-sm font-bold text-ink">Work Gallery — Featured Design Slide (Slide #7)</h3>
-            <MediaSlotField
-              label="Featured Design Slide Cover"
-              slot={draft.designShowcaseSlide.cover}
-              onChange={(cover) =>
-                onChange({ ...draft, designShowcaseSlide: { ...draft.designShowcaseSlide, cover } })
-              }
+            <h3 className="mb-3 text-sm font-bold text-ink">
+              Work Gallery — Featured Design Slide (Slide #7)
+            </h3>
+            <MediaGalleryField
+              label="Featured Design Slide Photos"
+              photos={[draft.designShowcaseSlide.cover, ...(draft.designShowcaseSlide.gallery ?? [])]}
+              defaultAspectRatio="16/10"
+              category="design"
+              baseLabel="Design Showcase"
+              onChange={(nextList) => {
+                const { cover, gallery } = splitCoverAndGallery(
+                  nextList,
+                  '07 • Design & Presentations',
+                  '16/10'
+                );
+                onChange({
+                  ...draft,
+                  designShowcaseSlide: { ...draft.designShowcaseSlide, cover, gallery },
+                });
+              }}
               onOpenPicker={onOpenPicker}
+              onDirectUpload={onDirectUpload}
             />
           </div>
 
@@ -931,161 +1055,126 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
             <Plus className="h-4 w-4" /> Add Design Work
           </button>
 
-          {draft.designWorks.map((d, idx) => (
-            <div key={d.id} className="space-y-3 rounded-2xl border border-line bg-surface p-5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-bold text-accent">
-                  #{d.code} — {d.title.en}
-                </span>
-                {renderReorderBtns(
-                  idx,
-                  draft.designWorks.length,
-                  (delta) =>
-                    onChange({
-                      ...draft,
-                      designWorks: swap(draft.designWorks, idx, delta).map((x, i) => ({
-                        ...x,
-                        code: String(i + 1).padStart(2, '0'),
-                      })),
-                    }),
-                  () => onChange({ ...draft, designWorks: draft.designWorks.filter((_, i) => i !== idx) })
-                )}
-              </div>
+          {draft.designWorks.map((d, idx) => {
+            const combined = [d.cover, ...d.gallery];
+            return (
+              <div key={d.id} className="space-y-3 rounded-2xl border border-line bg-surface p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-accent">
+                    #{d.code} — {d.title.en}
+                  </span>
+                  {renderReorderBtns(
+                    idx,
+                    draft.designWorks.length,
+                    (delta) =>
+                      onChange({
+                        ...draft,
+                        designWorks: swap(draft.designWorks, idx, delta).map((x, i) => ({
+                          ...x,
+                          code: String(i + 1).padStart(2, '0'),
+                        })),
+                      }),
+                    () =>
+                      onChange({
+                        ...draft,
+                        designWorks: draft.designWorks.filter((_, i) => i !== idx),
+                      })
+                  )}
+                </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <input
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <input
+                    className={inputCls}
+                    value={d.title[edLang]}
+                    onChange={(e) =>
+                      onChange({
+                        ...draft,
+                        designWorks: draft.designWorks.map((x, i) =>
+                          i === idx ? { ...x, title: updateLocalized(x.title, e.target.value) } : x
+                        ),
+                      })
+                    }
+                    placeholder={`Title (${edLang.toUpperCase()})`}
+                  />
+                  <input
+                    className={inputCls}
+                    value={d.client}
+                    onChange={(e) =>
+                      onChange({
+                        ...draft,
+                        designWorks: draft.designWorks.map((x, i) =>
+                          i === idx ? { ...x, client: e.target.value } : x
+                        ),
+                      })
+                    }
+                    placeholder="Client"
+                  />
+                  <select
+                    className={inputCls}
+                    value={d.category}
+                    onChange={(e) =>
+                      onChange({
+                        ...draft,
+                        designWorks: draft.designWorks.map((x, i) =>
+                          i === idx
+                            ? { ...x, category: e.target.value as DesignWorkItem['category'] }
+                            : x
+                        ),
+                      })
+                    }
+                  >
+                    <option value="social-media">social-media</option>
+                    <option value="posters">posters</option>
+                    <option value="presentations">presentations</option>
+                    <option value="banners">banners</option>
+                  </select>
+                </div>
+
+                <textarea
+                  rows={2}
                   className={inputCls}
-                  value={d.title[edLang]}
-                  onChange={(e) =>
-                    onChange({
-                      ...draft,
-                      designWorks: draft.designWorks.map((x, i) =>
-                        i === idx ? { ...x, title: updateLocalized(x.title, e.target.value) } : x
-                      ),
-                    })
-                  }
-                  placeholder={`Title (${edLang.toUpperCase()})`}
-                />
-                <input
-                  className={inputCls}
-                  value={d.client}
-                  onChange={(e) =>
-                    onChange({
-                      ...draft,
-                      designWorks: draft.designWorks.map((x, i) =>
-                        i === idx ? { ...x, client: e.target.value } : x
-                      ),
-                    })
-                  }
-                  placeholder="Client"
-                />
-                <select
-                  className={inputCls}
-                  value={d.category}
+                  value={d.description[edLang]}
                   onChange={(e) =>
                     onChange({
                       ...draft,
                       designWorks: draft.designWorks.map((x, i) =>
                         i === idx
-                          ? { ...x, category: e.target.value as DesignWorkItem['category'] }
+                          ? { ...x, description: updateLocalized(x.description, e.target.value) }
                           : x
                       ),
                     })
                   }
-                >
-                  <option value="social-media">social-media</option>
-                  <option value="posters">posters</option>
-                  <option value="presentations">presentations</option>
-                  <option value="banners">banners</option>
-                </select>
+                />
+
+                <MediaGalleryField
+                  label={`Design ${d.code} Photos`}
+                  photos={combined}
+                  defaultAspectRatio="4/3"
+                  category="design"
+                  baseLabel={d.title.en || `Design ${d.code}`}
+                  onChange={(nextList) => {
+                    const { cover, gallery } = splitCoverAndGallery(
+                      nextList,
+                      d.title.en || `Design ${d.code}`,
+                      '4/3'
+                    );
+                    onChange({
+                      ...draft,
+                      designWorks: draft.designWorks.map((x, i) =>
+                        i === idx ? { ...x, cover, gallery } : x
+                      ),
+                    });
+                  }}
+                  onOpenPicker={onOpenPicker}
+                  onDirectUpload={onDirectUpload}
+                />
               </div>
-
-              <textarea
-                rows={2}
-                className={inputCls}
-                value={d.description[edLang]}
-                onChange={(e) =>
-                  onChange({
-                    ...draft,
-                    designWorks: draft.designWorks.map((x, i) =>
-                      i === idx ? { ...x, description: updateLocalized(x.description, e.target.value) } : x
-                    ),
-                  })
-                }
-              />
-
-              <MediaSlotField
-                label={`Design ${d.code} Cover`}
-                slot={d.cover}
-                onChange={(cover) =>
-                  onChange({
-                    ...draft,
-                    designWorks: draft.designWorks.map((x, i) => (i === idx ? { ...x, cover } : x)),
-                  })
-                }
-                onOpenPicker={onOpenPicker}
-              />
-
-              <div className="space-y-2 pt-2">
-                <div className="flex items-center justify-between">
-                  <span className={labelCls}>Gallery Frames ({d.gallery.length})</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onChange({
-                        ...draft,
-                        designWorks: draft.designWorks.map((x, i) =>
-                          i === idx
-                            ? { ...x, gallery: [...x.gallery, emptySlot(`Frame ${x.gallery.length + 1}`, '4/3')] }
-                            : x
-                        ),
-                      })
-                    }
-                    className="inline-flex items-center gap-1 rounded-lg bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent"
-                  >
-                    <Plus className="h-3 w-3" /> Add Frame
-                  </button>
-                </div>
-                {d.gallery.map((g, gIdx) => (
-                  <div key={gIdx} className="space-y-1">
-                    <MediaSlotField
-                      label={`Frame ${gIdx + 1}`}
-                      slot={g}
-                      onChange={(nextSlot) =>
-                        onChange({
-                          ...draft,
-                          designWorks: draft.designWorks.map((x, i) =>
-                            i === idx
-                              ? { ...x, gallery: x.gallery.map((gx, gi) => (gi === gIdx ? nextSlot : gx)) }
-                              : x
-                          ),
-                        })
-                      }
-                      onOpenPicker={onOpenPicker}
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onChange({
-                          ...draft,
-                          designWorks: draft.designWorks.map((x, i) =>
-                            i === idx ? { ...x, gallery: x.gallery.filter((_, gi) => gi !== gIdx) } : x
-                          ),
-                        })
-                      }
-                      className="text-[11px] font-medium text-red-500 hover:underline"
-                    >
-                      Remove Frame {gIdx + 1}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
-      {/* Group 6: Experience */}
+      {/* Group 6: Experience (Multi-Photo 5s AutoSwitch) */}
       {group === 'experience' && (
         <div className="space-y-4">
           <button
@@ -1101,6 +1190,7 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
                 location: 'Indonesia',
                 responsibilities: [{ en: 'Describe key contribution.', id: 'Jelaskan kontribusi utama.' }],
                 skills: [],
+                photos: [emptySlot('Company Photo', '16/10')],
               };
               onChange({ ...draft, experiences: [item, ...draft.experiences] });
             }}
@@ -1117,7 +1207,11 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
                   idx,
                   draft.experiences.length,
                   (d) => onChange({ ...draft, experiences: swap(draft.experiences, idx, d) }),
-                  () => onChange({ ...draft, experiences: draft.experiences.filter((_, i) => i !== idx) })
+                  () =>
+                    onChange({
+                      ...draft,
+                      experiences: draft.experiences.filter((_, i) => i !== idx),
+                    })
                 )}
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -1234,12 +1328,30 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
                   </div>
                 ))}
               </div>
+
+              <MediaGalleryField
+                label="Experience Photos"
+                photos={exp.photos ?? []}
+                defaultAspectRatio="16/10"
+                category="experience"
+                baseLabel={exp.company}
+                onChange={(photos) =>
+                  onChange({
+                    ...draft,
+                    experiences: draft.experiences.map((x, i) =>
+                      i === idx ? { ...x, photos } : x
+                    ),
+                  })
+                }
+                onOpenPicker={onOpenPicker}
+                onDirectUpload={onDirectUpload}
+              />
             </div>
           ))}
         </div>
       )}
 
-      {/* Group 7: Organizations */}
+      {/* Group 7: Organizations (Multi-Photo 5s AutoSwitch) */}
       {group === 'organizations' && (
         <div className="space-y-4">
           <button
@@ -1270,7 +1382,11 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
                   idx,
                   draft.organizations.length,
                   (d) => onChange({ ...draft, organizations: swap(draft.organizations, idx, d) }),
-                  () => onChange({ ...draft, organizations: draft.organizations.filter((_, i) => i !== idx) })
+                  () =>
+                    onChange({
+                      ...draft,
+                      organizations: draft.organizations.filter((_, i) => i !== idx),
+                    })
                 )}
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -1325,76 +1441,31 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
                 }
               />
 
-              <div className="space-y-2 pt-1">
-                <div className="flex items-center justify-between">
-                  <span className={labelCls}>Photo Stack ({org.photos.length})</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onChange({
-                        ...draft,
-                        organizations: draft.organizations.map((x, i) =>
-                          i === idx
-                            ? {
-                                ...x,
-                                photos: [
-                                  ...x.photos,
-                                  emptySlot(`${x.name} Photo ${x.photos.length + 1}`, '4/3'),
-                                ],
-                              }
-                            : x
-                        ),
-                      })
-                    }
-                    className="inline-flex items-center gap-1 rounded-lg bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent"
-                  >
-                    <Plus className="h-3 w-3" /> Add Photo
-                  </button>
-                </div>
-                {org.photos.map((ph, pIdx) => (
-                  <div key={pIdx} className="space-y-1">
-                    <MediaSlotField
-                      label={`Photo ${pIdx + 1}`}
-                      slot={ph}
-                      onChange={(nextSlot) =>
-                        onChange({
-                          ...draft,
-                          organizations: draft.organizations.map((x, i) =>
-                            i === idx
-                              ? { ...x, photos: x.photos.map((px, pi) => (pi === pIdx ? nextSlot : px)) }
-                              : x
-                          ),
-                        })
-                      }
-                      onOpenPicker={onOpenPicker}
-                    />
-                    {org.photos.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onChange({
-                            ...draft,
-                            organizations: draft.organizations.map((x, i) =>
-                              i === idx ? { ...x, photos: x.photos.filter((_, pi) => pi !== pIdx) } : x
-                            ),
-                          })
-                        }
-                        className="text-[11px] font-medium text-red-500 hover:underline"
-                      >
-                        Remove Photo {pIdx + 1}
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
+              <MediaGalleryField
+                label="Organization Photos"
+                photos={org.photos}
+                defaultAspectRatio="4/3"
+                category="organizations"
+                baseLabel={org.name}
+                onChange={(photos) =>
+                  onChange({
+                    ...draft,
+                    organizations: draft.organizations.map((x, i) =>
+                      i === idx ? { ...x, photos } : x
+                    ),
+                  })
+                }
+                onOpenPicker={onOpenPicker}
+                onDirectUpload={onDirectUpload}
+              />
             </div>
           ))}
         </div>
       )}
 
-      {/* Group 8: Trainings */}
+      {/* Group 8: Trainings (Multi-Photo 5s AutoSwitch) */}
       {group === 'trainings' && (
-        <div className="space-y-3">
+        <div className="space-y-4">
           <button
             type="button"
             onClick={() => {
@@ -1404,6 +1475,7 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
                 issuer: 'Issuer',
                 year: '2026',
                 focus: emptyLoc(),
+                photos: [emptySlot('Training Cert', '16/10')],
               };
               onChange({ ...draft, trainings: [item, ...draft.trainings] });
             }}
@@ -1413,47 +1485,59 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
           </button>
 
           {draft.trainings.map((tr, idx) => (
-            <div key={tr.id} className="grid grid-cols-1 gap-2 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-[1fr_1fr_80px_auto]">
+            <div key={tr.id} className="space-y-3 rounded-2xl border border-line bg-surface p-5">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_80px_auto]">
+                <input
+                  className={inputCls}
+                  value={tr.title}
+                  onChange={(e) =>
+                    onChange({
+                      ...draft,
+                      trainings: draft.trainings.map((x, i) =>
+                        i === idx ? { ...x, title: e.target.value } : x
+                      ),
+                    })
+                  }
+                  placeholder="Title"
+                />
+                <input
+                  className={inputCls}
+                  value={tr.issuer}
+                  onChange={(e) =>
+                    onChange({
+                      ...draft,
+                      trainings: draft.trainings.map((x, i) =>
+                        i === idx ? { ...x, issuer: e.target.value } : x
+                      ),
+                    })
+                  }
+                  placeholder="Issuer"
+                />
+                <input
+                  className={`${inputCls} font-mono`}
+                  value={tr.year}
+                  onChange={(e) =>
+                    onChange({
+                      ...draft,
+                      trainings: draft.trainings.map((x, i) =>
+                        i === idx ? { ...x, year: e.target.value } : x
+                      ),
+                    })
+                  }
+                />
+                {renderReorderBtns(
+                  idx,
+                  draft.trainings.length,
+                  (d) => onChange({ ...draft, trainings: swap(draft.trainings, idx, d) }),
+                  () =>
+                    onChange({
+                      ...draft,
+                      trainings: draft.trainings.filter((_, i) => i !== idx),
+                    })
+                )}
+              </div>
               <input
                 className={inputCls}
-                value={tr.title}
-                onChange={(e) =>
-                  onChange({
-                    ...draft,
-                    trainings: draft.trainings.map((x, i) => (i === idx ? { ...x, title: e.target.value } : x)),
-                  })
-                }
-                placeholder="Title"
-              />
-              <input
-                className={inputCls}
-                value={tr.issuer}
-                onChange={(e) =>
-                  onChange({
-                    ...draft,
-                    trainings: draft.trainings.map((x, i) => (i === idx ? { ...x, issuer: e.target.value } : x)),
-                  })
-                }
-                placeholder="Issuer"
-              />
-              <input
-                className={`${inputCls} font-mono`}
-                value={tr.year}
-                onChange={(e) =>
-                  onChange({
-                    ...draft,
-                    trainings: draft.trainings.map((x, i) => (i === idx ? { ...x, year: e.target.value } : x)),
-                  })
-                }
-              />
-              {renderReorderBtns(
-                idx,
-                draft.trainings.length,
-                (d) => onChange({ ...draft, trainings: swap(draft.trainings, idx, d) }),
-                () => onChange({ ...draft, trainings: draft.trainings.filter((_, i) => i !== idx) })
-              )}
-              <input
-                className={`${inputCls} sm:col-span-4`}
                 value={tr.focus[edLang]}
                 onChange={(e) =>
                   onChange({
@@ -1465,20 +1549,49 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
                 }
                 placeholder={`Focus (${edLang.toUpperCase()})`}
               />
+              <MediaGalleryField
+                label="Training Certificates / Photos"
+                photos={tr.photos ?? []}
+                defaultAspectRatio="16/10"
+                category="trainings"
+                baseLabel={tr.title}
+                onChange={(photos) =>
+                  onChange({
+                    ...draft,
+                    trainings: draft.trainings.map((x, i) =>
+                      i === idx ? { ...x, photos } : x
+                    ),
+                  })
+                }
+                onOpenPicker={onOpenPicker}
+                onDirectUpload={onDirectUpload}
+              />
             </div>
           ))}
         </div>
       )}
 
-      {/* Group 9: Awards */}
+      {/* Group 9: Awards (Collage + Individual Multi-Photo 5s AutoSwitch) */}
       {group === 'awards' && (
         <div className="space-y-4">
           <div className="rounded-2xl border border-line bg-surface p-5">
-            <MediaSlotField
-              label="Awards Collage"
-              slot={draft.awardsCollage}
-              onChange={(awardsCollage) => onChange({ ...draft, awardsCollage })}
+            <h3 className="mb-3 text-sm font-bold text-ink">Awards Section Main Collage</h3>
+            <MediaGalleryField
+              label="Awards Collage Photos"
+              photos={[draft.awardsCollage, ...(draft.awardsCollageGallery ?? [])]}
+              defaultAspectRatio="4/5"
+              category="awards"
+              baseLabel="Awards Collage"
+              onChange={(nextList) => {
+                const { cover, gallery } = splitCoverAndGallery(
+                  nextList,
+                  'Awards & Certificates Collage',
+                  '4/5'
+                );
+                onChange({ ...draft, awardsCollage: cover, awardsCollageGallery: gallery });
+              }}
               onOpenPicker={onOpenPicker}
+              onDirectUpload={onDirectUpload}
             />
           </div>
 
@@ -1491,6 +1604,7 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
                 event: 'Event Name',
                 year: '2026',
                 tier: 'national',
+                photos: [],
               };
               onChange({ ...draft, awards: [item, ...draft.awards] });
             }}
@@ -1500,60 +1614,84 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
           </button>
 
           {draft.awards.map((aw, idx) => (
-            <div key={aw.id} className="grid grid-cols-1 gap-2 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-[1.4fr_1fr_76px_120px_auto]">
-              <input
-                className={inputCls}
-                value={aw.title[edLang]}
-                onChange={(e) =>
+            <div key={aw.id} className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1.4fr_1fr_76px_120px_auto]">
+                <input
+                  className={inputCls}
+                  value={aw.title[edLang]}
+                  onChange={(e) =>
+                    onChange({
+                      ...draft,
+                      awards: draft.awards.map((x, i) =>
+                        i === idx ? { ...x, title: updateLocalized(x.title, e.target.value) } : x
+                      ),
+                    })
+                  }
+                />
+                <input
+                  className={inputCls}
+                  value={aw.event}
+                  onChange={(e) =>
+                    onChange({
+                      ...draft,
+                      awards: draft.awards.map((x, i) =>
+                        i === idx ? { ...x, event: e.target.value } : x
+                      ),
+                    })
+                  }
+                />
+                <input
+                  className={`${inputCls} font-mono`}
+                  value={aw.year}
+                  onChange={(e) =>
+                    onChange({
+                      ...draft,
+                      awards: draft.awards.map((x, i) =>
+                        i === idx ? { ...x, year: e.target.value } : x
+                      ),
+                    })
+                  }
+                />
+                <select
+                  className={inputCls}
+                  value={aw.tier}
+                  onChange={(e) =>
+                    onChange({
+                      ...draft,
+                      awards: draft.awards.map((x, i) =>
+                        i === idx
+                          ? { ...x, tier: e.target.value as 'international' | 'national' }
+                          : x
+                      ),
+                    })
+                  }
+                >
+                  <option value="national">national</option>
+                  <option value="international">international</option>
+                </select>
+                {renderReorderBtns(
+                  idx,
+                  draft.awards.length,
+                  (d) => onChange({ ...draft, awards: swap(draft.awards, idx, d) }),
+                  () => onChange({ ...draft, awards: draft.awards.filter((_, i) => i !== idx) })
+                )}
+              </div>
+
+              <MediaGalleryField
+                label="Award Photos / Certificates (opsional)"
+                photos={aw.photos ?? []}
+                defaultAspectRatio="4/3"
+                category="awards"
+                baseLabel={aw.title.en}
+                onChange={(photos) =>
                   onChange({
                     ...draft,
-                    awards: draft.awards.map((x, i) =>
-                      i === idx ? { ...x, title: updateLocalized(x.title, e.target.value) } : x
-                    ),
+                    awards: draft.awards.map((x, i) => (i === idx ? { ...x, photos } : x)),
                   })
                 }
+                onOpenPicker={onOpenPicker}
+                onDirectUpload={onDirectUpload}
               />
-              <input
-                className={inputCls}
-                value={aw.event}
-                onChange={(e) =>
-                  onChange({
-                    ...draft,
-                    awards: draft.awards.map((x, i) => (i === idx ? { ...x, event: e.target.value } : x)),
-                  })
-                }
-              />
-              <input
-                className={`${inputCls} font-mono`}
-                value={aw.year}
-                onChange={(e) =>
-                  onChange({
-                    ...draft,
-                    awards: draft.awards.map((x, i) => (i === idx ? { ...x, year: e.target.value } : x)),
-                  })
-                }
-              />
-              <select
-                className={inputCls}
-                value={aw.tier}
-                onChange={(e) =>
-                  onChange({
-                    ...draft,
-                    awards: draft.awards.map((x, i) =>
-                      i === idx ? { ...x, tier: e.target.value as 'international' | 'national' } : x
-                    ),
-                  })
-                }
-              >
-                <option value="national">national</option>
-                <option value="international">international</option>
-              </select>
-              {renderReorderBtns(
-                idx,
-                draft.awards.length,
-                (d) => onChange({ ...draft, awards: swap(draft.awards, idx, d) }),
-                () => onChange({ ...draft, awards: draft.awards.filter((_, i) => i !== idx) })
-              )}
             </div>
           ))}
         </div>
@@ -1571,7 +1709,10 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
                 onChange={(e) =>
                   onChange({
                     ...draft,
-                    contact: { ...draft.contact, headlineLead: updateLocalized(draft.contact.headlineLead, e.target.value) },
+                    contact: {
+                      ...draft.contact,
+                      headlineLead: updateLocalized(draft.contact.headlineLead, e.target.value),
+                    },
                   })
                 }
               />
@@ -1584,7 +1725,10 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
                 onChange={(e) =>
                   onChange({
                     ...draft,
-                    contact: { ...draft.contact, headlineAccent: updateLocalized(draft.contact.headlineAccent, e.target.value) },
+                    contact: {
+                      ...draft.contact,
+                      headlineAccent: updateLocalized(draft.contact.headlineAccent, e.target.value),
+                    },
                   })
                 }
               />
@@ -1597,7 +1741,10 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
                 onChange={(e) =>
                   onChange({
                     ...draft,
-                    contact: { ...draft.contact, headlineEnd: updateLocalized(draft.contact.headlineEnd, e.target.value) },
+                    contact: {
+                      ...draft.contact,
+                      headlineEnd: updateLocalized(draft.contact.headlineEnd, e.target.value),
+                    },
                   })
                 }
               />
@@ -1611,7 +1758,10 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
               onChange={(e) =>
                 onChange({
                   ...draft,
-                  contact: { ...draft.contact, description: updateLocalized(draft.contact.description, e.target.value) },
+                  contact: {
+                    ...draft.contact,
+                    description: updateLocalized(draft.contact.description, e.target.value),
+                  },
                 })
               }
             />
@@ -1625,7 +1775,10 @@ export function ContentTab({ draft, onChange, onOpenPicker }: ContentTabProps) {
               onChange={(e) =>
                 onChange({
                   ...draft,
-                  contact: { ...draft.contact, secondary: updateLocalized(draft.contact.secondary, e.target.value) },
+                  contact: {
+                    ...draft.contact,
+                    secondary: updateLocalized(draft.contact.secondary, e.target.value),
+                  },
                 })
               }
             />

@@ -2,8 +2,8 @@ import { useEffect } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import type { ProjectItem } from '../types/portfolio';
+import { AutoSwitchImage, resolveMediaList } from './AutoSwitchImage';
 import { DmaicDiagram } from './DmaicDiagram';
-import { SmartImage } from './SmartImage';
 
 interface CaseStudyModalProps {
   project: ProjectItem | null;
@@ -70,11 +70,10 @@ export function CaseStudyModal({ project, onClose }: CaseStudyModalProps) {
         {/* Visual / Optional DMAIC Diagram */}
         <div className="mt-6 space-y-4">
           <div className="overflow-hidden rounded-2xl border border-line bg-surface-2 p-2">
-            <SmartImage
-              src={project.cover.src}
-              alt={loc(project.cover.alt)}
-              placeholderLabel={project.cover.placeholderLabel}
+            <AutoSwitchImage
+              photos={resolveMediaList(project.cover, project.gallery)}
               aspectRatio="16/9"
+              showControls
               className="rounded-xl border border-line"
             />
           </div>

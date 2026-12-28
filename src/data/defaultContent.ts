@@ -873,6 +873,14 @@ export const defaultContent: PortfolioContent = {
         },
       ],
       skills: ['Product Data Governance', 'Export Compliance', 'Catalog & Specs', 'Documentation Systems'],
+      photos: [
+        {
+          src: '',
+          alt: { en: 'PT COX Furniture work documentation', id: 'Dokumentasi kerja PT COX Furniture' },
+          placeholderLabel: 'PT COX Furniture',
+          aspectRatio: '16/10',
+        },
+      ],
     },
     {
       id: 'exp-celc',
@@ -896,6 +904,14 @@ export const defaultContent: PortfolioContent = {
         },
       ],
       skills: ['Educational Design', 'Visual Communication', 'Content Strategy', 'Brand Consistency'],
+      photos: [
+        {
+          src: '',
+          alt: { en: 'CELC visual communication showcase', id: 'Dokumentasi visual CELC' },
+          placeholderLabel: 'CELC Visuals',
+          aspectRatio: '16/10',
+        },
+      ],
     },
     {
       id: 'exp-instech',
@@ -919,6 +935,14 @@ export const defaultContent: PortfolioContent = {
         },
       ],
       skills: ['Corporate Decks', 'Technical Storytelling', 'Social Media Assets', 'Stakeholder Communication'],
+      photos: [
+        {
+          src: '',
+          alt: { en: 'PT Instech corporate presentation work', id: 'Karya presentasi korporat PT Instech' },
+          placeholderLabel: 'PT Instech',
+          aspectRatio: '16/10',
+        },
+      ],
     },
     {
       id: 'exp-tppi',
@@ -946,6 +970,14 @@ export const defaultContent: PortfolioContent = {
         },
       ],
       skills: ['Refinery Planning', 'Condensate Blending', 'TBP Conversion', 'Excel Modeling'],
+      photos: [
+        {
+          src: '',
+          alt: { en: 'TPPI Tuban internship documentation', id: 'Dokumentasi magang TPPI Tuban' },
+          placeholderLabel: 'TPPI Tuban',
+          aspectRatio: '16/10',
+        },
+      ],
     },
     {
       id: 'exp-pertamina',
@@ -973,6 +1005,14 @@ export const defaultContent: PortfolioContent = {
         },
       ],
       skills: ['P&ID Review', 'Hydraulic Analysis', 'Pump Sizing', 'Field Inspection'],
+      photos: [
+        {
+          src: '',
+          alt: { en: 'Pertamina RU II Dumai internship documentation', id: 'Dokumentasi magang Pertamina RU II Dumai' },
+          placeholderLabel: 'Pertamina RU II Dumai',
+          aspectRatio: '16/10',
+        },
+      ],
     },
   ],
   organizations: [
@@ -1112,6 +1152,14 @@ export const defaultContent: PortfolioContent = {
       issuer: 'Engineering Academy (Anak Teknik Indonesia)',
       year: '2026',
       focus: { en: 'DMAIC, SPC, Gage R&R, FMEA, Process Capability', id: 'DMAIC, SPC, Gage R&R, FMEA, Kapabilitas Proses' },
+      photos: [
+        {
+          src: '',
+          alt: { en: 'Lean Six Sigma certificate slot', id: 'Slot sertifikat Lean Six Sigma' },
+          placeholderLabel: 'Lean Six Sigma Cert',
+          aspectRatio: '16/10',
+        },
+      ],
     },
     {
       id: 'tr-excel',
@@ -1119,6 +1167,14 @@ export const defaultContent: PortfolioContent = {
       issuer: 'MySkill',
       year: '2026',
       focus: { en: 'Data processing, analysis & reporting workflows', id: 'Pengolahan data, analisis & pelaporan' },
+      photos: [
+        {
+          src: '',
+          alt: { en: 'Microsoft Excel certificate slot', id: 'Slot sertifikat Microsoft Excel' },
+          placeholderLabel: 'Excel Cert',
+          aspectRatio: '16/10',
+        },
+      ],
     },
     {
       id: 'tr-word',
@@ -1126,6 +1182,14 @@ export const defaultContent: PortfolioContent = {
       issuer: 'MySkill',
       year: '2026',
       focus: { en: 'Structured technical & administrative documentation', id: 'Dokumentasi teknis & administratif terstruktur' },
+      photos: [
+        {
+          src: '',
+          alt: { en: 'Microsoft Word certificate slot', id: 'Slot sertifikat Microsoft Word' },
+          placeholderLabel: 'Word Cert',
+          aspectRatio: '16/10',
+        },
+      ],
     },
     {
       id: 'tr-ppt',
@@ -1133,6 +1197,14 @@ export const defaultContent: PortfolioContent = {
       issuer: 'MySkill',
       year: '2026',
       focus: { en: 'Visual storytelling & executive presentation design', id: 'Penceritaan visual & desain presentasi eksekutif' },
+      photos: [
+        {
+          src: '',
+          alt: { en: 'Microsoft PowerPoint certificate slot', id: 'Slot sertifikat Microsoft PowerPoint' },
+          placeholderLabel: 'PowerPoint Cert',
+          aspectRatio: '16/10',
+        },
+      ],
     },
     {
       id: 'tr-hysys',
@@ -1140,6 +1212,14 @@ export const defaultContent: PortfolioContent = {
       issuer: 'BKKMTKI & BKKPII',
       year: '2025',
       focus: { en: 'Steady-state chemical process simulation', id: 'Simulasi proses kimia tunak (steady-state)' },
+      photos: [
+        {
+          src: '',
+          alt: { en: 'Aspen HYSYS certificate slot', id: 'Slot sertifikat Aspen HYSYS' },
+          placeholderLabel: 'Aspen HYSYS Cert',
+          aspectRatio: '16/10',
+        },
+      ],
     },
   ],
   awards: [
@@ -1216,6 +1296,7 @@ export const defaultContent: PortfolioContent = {
     placeholderLabel: 'Awards & Certificates Collage',
     aspectRatio: '4/5',
   },
+  awardsCollageGallery: [],
   contact: {
     headlineLead: { en: "LET'S", id: 'MARI' },
     headlineAccent: { en: 'WORK', id: 'BERKOLABORASI' },
