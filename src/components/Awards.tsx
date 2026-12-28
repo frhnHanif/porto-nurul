@@ -1,0 +1,124 @@
+import { useMemo, useState } from 'react';
+import { Award, Trophy } from 'lucide-react';
+import { useContent } from '../context/ContentContext';
+import { useLanguage } from '../context/LanguageContext';
+import { ScrollReveal } from './ScrollReveal';
+import { SmartImage } from './SmartImage';
+
+type TierFilter = 'all' | 'international' | 'national';
+
+export function Awards() {
+  const { content } = useContent();
+  const { t, loc } = useLanguage();
+  const [filter, setFilter] = useState<TierFilter>('all');
+
+  const filteredAwards = useMemo(() => {
+    if (filter === 'all') return content.awards;
+    return content.awards.filter((a) => a.tier === filter);
+  }, [content.awards, filter]);
+
+  return (
+    <section id="awards" className="section-shell">
+      <ScrollReveal>
+        <div className="section-label">{t.awards.eyebrow}</div>
+        <h2 className="section-title">{t.awards.title}</h2>
+        <p className="section-desc">{t.awards.description}</p>
+      </ScrollReveal>
+
+      <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-[340px_1fr] lg:items-start lg:gap-12">
+        {/* Left: Awards Collage Dummy Slot */}
+        <ScrollReveal delay={60}>
+          <div className="mx-auto w-full max-w-[340px] lg:mx-0">
+            <div className="overflow-hidden rounded-3xl border border-line bg-surface p-2 shadow-sm">
+              <SmartImage
+                src={content.awardsCollage.src}
+                alt={loc(content.awardsCollage.alt)}
+                placeholderLabel={content.awardsCollage.placeholderLabel}
+                aspectRatio={content.awardsCollage.aspectRatio || '4/5'}
+                className="rounded-2xl border border-line"
+              />
+            </div>
+          </div>
+        </ScrollReveal>
+
+        {/* Right: Filter + Awards List */}
+        <ScrollReveal delay={120}>
+          <div>
+            <div className="mb-5 flex flex-wrap gap-2">
+              {(['all', 'international', 'national'] as TierFilter[]).map((key) => {
+                const label =
+                  key === 'all'
+                    ? `${t.awards.filterAll} (${content.awards.length})`
+                    : key === 'international'
+                      ? `${t.awards.filterInternational} (${
+                          content.awards.filter((a) => a.tier === 'international').length
+                        })`
+                      : `${t.awards.filterNational} (${
+                          content.awards.filter((a) => a.tier === 'national').length
+                        })`;
+                const active = filter === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setFilter(key)}
+                    className={`rounded-full px-3.5 py-1.5 font-mono text-[11px] font-medium transition-colors ${
+                      active
+                        ? 'bg-accent text-white shadow-sm'
+                        : 'border border-line bg-surface text-muted hover:border-accent-border hover:text-ink'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="space-y-3">
+              {filteredAwards.map((item) => {
+                const isIntl = item.tier === 'international';
+                return (
+                  <div
+                    key={item.id}
+                    className="flex items-start justify-between gap-4 rounded-2xl border border-line bg-surface/90 p-4 shadow-sm transition-all hover:border-accent-border hover:shadow-md"
+                  >
+                    <div className="flex items-start gap-3.5">
+                      <div
+                        className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+                          isIntl
+                            ? 'border-accent-border bg-accent-soft text-accent'
+                            : 'border-line bg-surface-2 text-ink'
+                        }`}
+                      >
+                        {isIntl ? <Trophy className="h-4 w-4" /> : <Award className="h-4 w-4" />}
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-bold leading-snug text-ink sm:text-[15px]">
+                          {loc(item.title)}
+                        </h3>
+                        <p className="mt-0.5 text-xs text-muted">{item.event}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <span className="font-mono text-xs font-semibold text-ink">{item.year}</span>
+                      <span
+                        className={`rounded-md px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.1em] ${
+                          isIntl
+                            ? 'bg-accent-soft text-accent'
+                            : 'bg-surface-2 text-muted'
+                        }`}
+                      >
+                        {isIntl ? t.awards.tierInternational : t.awards.tierNational}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </ScrollReveal>
+      </div>
+    </section>
+  );
+}

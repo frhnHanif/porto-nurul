@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nurul Hidayah — Chemical Engineer &amp; Visual Communicator</title>
+    <meta
+      name="description"
+      content="Portfolio of Nurul Hidayah — Chemical Engineering graduate from Diponegoro University specializing in process analysis, refinery planning, Lean Six Sigma quality improvement, and graphic design."
+    />
+    <meta name="author" content="Nurul Hidayah" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#d9dadd" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1115" />
+
+    <!-- OpenGraph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Nurul Hidayah Portfolio" />
+    <meta property="og:title" content="Nurul Hidayah — Chemical Engineer &amp; Visual Communicator" />
+    <meta
+      property="og:description"
+      content="Chemical Engineering graduate (GPA 3.82/4.00) with experience at Pertamina RU II Dumai, TPPI Tuban, Lean Six Sigma DMAIC, and technical graphic design."
+    />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="id_ID" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Nurul Hidayah — Chemical Engineer &amp; Visual Communicator" />
+    <meta
+      name="twitter:description"
+      content="Process engineering, refinery planning, Lean Six Sigma quality improvement, membrane research, and visual design portfolio."
+    />
+
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f1115'/%3E%3Crect x='3' y='3' width='58' height='58' rx='13' fill='none' stroke='%232dd4bf' stroke-width='2.5' stroke-opacity='0.7'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='800' font-size='34' fill='%23ffffff'%3EN%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('porto-nurul-theme');
+          if (saved === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else if (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+          }
+          var savedLang = localStorage.getItem('porto-nurul-lang');
+          if (savedLang === 'id' || savedLang === 'en') {
+            document.documentElement.lang = savedLang;
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

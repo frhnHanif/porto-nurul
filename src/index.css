@@ -1,0 +1,295 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Base Monochrome (selaras dengan referensi editorial) */
+  --bg: #d9dadd;
+  --surface: #ffffff;
+  --surface-2: #f5f5f7;
+  --line: rgba(0, 0, 0, 0.08);
+  --text: #000000;
+  --muted: #555555;
+  --light-gray: #bfc1c5;
+  --surface-rgb: 255, 255, 255;
+
+  /* Aksen Industrial Teal / Blue (nuansa Teknik Kimia) */
+  --accent: #0f766e;
+  --accent-2: #0369a1;
+  --accent-soft: rgba(15, 118, 110, 0.1);
+  --accent-border: rgba(15, 118, 110, 0.28);
+}
+
+.dark {
+  --bg: #0f1115;
+  --surface: #1a1d23;
+  --surface-2: #252a33;
+  --line: rgba(255, 255, 255, 0.1);
+  --text: #e7e9ee;
+  --muted: #9ca3af;
+  --light-gray: #374151;
+  --surface-rgb: 26, 29, 35;
+
+  /* Aksen Industrial Teal / Blue (kontras optimal di dark mode) */
+  --accent: #2dd4bf;
+  --accent-2: #38bdf8;
+  --accent-soft: rgba(45, 212, 191, 0.14);
+  --accent-border: rgba(45, 212, 191, 0.32);
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  overflow-x: clip;
+  transition: background-color 0.35s ease, color 0.35s ease;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Subtle wavy SVG contour lines background (light & dark) */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='980' height='980' viewBox='0 0 980 980'%3E%3Cpath d='M-100 160 C 150 60, 350 260, 600 150 C 780 70, 900 200, 1080 140' stroke='rgba(0,0,0,0.038)' stroke-width='2.2' fill='none'/%3E%3Cpath d='M-80 700 C 200 620, 420 800, 680 700 C 850 640, 950 760, 1080 700' stroke='rgba(15,118,110,0.05)' stroke-width='1.6' fill='none' transform='rotate(-4 500 700)'/%3E%3Cpath d='M120 -60 C 40 200, 240 320, 160 560 C 90 780, 260 860, 190 1040' stroke='rgba(0,0,0,0.03)' stroke-width='1.2' fill='none'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='380' height='380' viewBox='0 0 380 380'%3E%3Cpath d='M-30 60 C 20 20, 70 100, 120 60 C 170 20, 220 100, 270 65 C 310 40, 340 70, 410 55' stroke='rgba(0,0,0,0.04)' stroke-width='1.2' fill='none' transform='rotate(-8 190 60)'/%3E%3Cpath d='M-30 250 C 30 210, 90 290, 150 250 C 210 210, 270 290, 410 240' stroke='rgba(3,105,161,0.04)' stroke-width='1' fill='none'/%3E%3C/svg%3E");
+  background-repeat: repeat, repeat;
+  background-size: 980px 980px, 380px 380px;
+  background-position: -140px -40px, 90px 210px;
+}
+
+.dark body::before {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='980' height='980' viewBox='0 0 980 980'%3E%3Cpath d='M-100 160 C 150 60, 350 260, 600 150 C 780 70, 900 200, 1080 140' stroke='rgba(255,255,255,0.04)' stroke-width='2.2' fill='none'/%3E%3Cpath d='M-80 700 C 200 620, 420 800, 680 700 C 850 640, 950 760, 1080 700' stroke='rgba(45,212,191,0.055)' stroke-width='1.6' fill='none' transform='rotate(-4 500 700)'/%3E%3Cpath d='M120 -60 C 40 200, 240 320, 160 560 C 90 780, 260 860, 190 1040' stroke='rgba(255,255,255,0.03)' stroke-width='1.2' fill='none'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='380' height='380' viewBox='0 0 380 380'%3E%3Cpath d='M-30 60 C 20 20, 70 100, 120 60 C 170 20, 220 100, 270 65 C 310 40, 340 70, 410 55' stroke='rgba(255,255,255,0.05)' stroke-width='1.2' fill='none' transform='rotate(-8 190 60)'/%3E%3Cpath d='M-30 250 C 30 210, 90 290, 150 250 C 210 210, 270 290, 410 240' stroke='rgba(56,189,248,0.045)' stroke-width='1' fill='none'/%3E%3C/svg%3E");
+}
+
+.portfolio-root {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+}
+
+/* Floating Glassmorphic Navbar */
+.nav-bar {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(92%, 1200px);
+  height: 74px;
+  padding: 0 22px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: rgba(var(--surface-rgb), 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: transform 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.nav-bar.scrolled {
+  background: rgba(var(--surface-rgb), 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.12);
+  transform: translateX(-50%) translateY(-2px);
+}
+
+.dark .nav-bar.scrolled {
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+}
+
+/* Shared editorial section layout */
+.section-shell {
+  width: min(92%, 1200px);
+  margin: 0 auto;
+  padding: 96px 0;
+  scroll-margin-top: 104px;
+}
+
+@media (max-width: 768px) {
+  .nav-bar {
+    top: 12px;
+    height: 64px;
+    padding: 0 14px;
+    border-radius: 14px;
+  }
+
+  .section-shell {
+    padding: 68px 0;
+    scroll-margin-top: 84px;
+  }
+}
+
+.section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+
+.section-label::before {
+  content: '';
+  width: 18px;
+  height: 1.5px;
+  background: var(--accent);
+  display: inline-block;
+}
+
+.section-title {
+  font-size: clamp(2rem, 4.2vw, 3.25rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  color: var(--text);
+}
+
+.section-desc {
+  margin-top: 12px;
+  max-width: 600px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+/* Hero Outlined Marquee */
+.bg-name-track {
+  display: flex;
+  width: max-content;
+  animation: marquee var(--marquee-duration, 26s) linear infinite;
+  will-change: transform;
+}
+
+.bg-name-track--reverse {
+  animation-direction: reverse;
+  animation-duration: var(--marquee-duration, 34s);
+}
+
+.bg-name-text {
+  font-family: 'Inter', sans-serif;
+  font-weight: 800;
+  font-size: clamp(84px, 19vw, 300px);
+  line-height: 0.9;
+  color: transparent;
+  -webkit-text-stroke-width: 1.5px;
+  -webkit-text-stroke-color: var(--text);
+  white-space: nowrap;
+  letter-spacing: -0.04em;
+  user-select: none;
+  flex-shrink: 0;
+  padding-right: 0.28em;
+  opacity: 0.85;
+}
+
+.bg-name-text--subtle {
+  font-size: clamp(56px, 16vw, 120px);
+  -webkit-text-stroke-width: 1px;
+  opacity: 0.14;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scrollLine {
+  0% {
+    transform: scaleY(0);
+    transform-origin: top;
+    opacity: 0;
+  }
+  35% {
+    transform: scaleY(1);
+    transform-origin: top;
+    opacity: 1;
+  }
+  70% {
+    transform: scaleY(1);
+    transform-origin: bottom;
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(0);
+    transform-origin: bottom;
+    opacity: 0;
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-scroll-line {
+  animation: scrollLine 2s ease-in-out infinite;
+}
+
+/* Editorial dummy grid texture for SmartImage placeholder */
+.dummy-grid {
+  background-image:
+    linear-gradient(to right, var(--line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Focus rings */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .bg-name-track,
+  .animate-fade-up,
+  .animate-scroll-line {
+    animation: none !important;
+  }
+  .scroll-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
