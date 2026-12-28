@@ -68,11 +68,18 @@ export function WorkArchivePage() {
 
         <div className="mt-12 divide-y divide-line overflow-hidden rounded-3xl border border-line bg-surface/90 shadow-sm backdrop-blur-sm">
           {content.projects.map((project) => (
-            <button
+            <div
               key={project.id}
-              type="button"
+              role="button"
+              tabIndex={0}
               onClick={() => setSelectedProject(project)}
-              className="group grid w-full grid-cols-1 gap-4 p-6 text-left transition-colors hover:bg-surface-2 md:grid-cols-[52px_148px_1fr_auto] md:items-center md:gap-5 sm:p-7"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setSelectedProject(project);
+                }
+              }}
+              className="group grid w-full cursor-pointer grid-cols-1 gap-4 p-6 text-left transition-colors hover:bg-surface-2 md:grid-cols-[52px_148px_1fr_auto] md:items-center md:gap-5 sm:p-7"
             >
               <span className="font-mono text-sm font-bold text-accent">{project.code}</span>
 
@@ -126,7 +133,7 @@ export function WorkArchivePage() {
                   <ArrowUpRight className="h-4 w-4" />
                 </span>
               </div>
-            </button>
+            </div>
           ))}
         </div>
       </section>
@@ -163,10 +170,17 @@ export function WorkArchivePage() {
         {/* Featured Hero Design Card */}
         {heroDesign && (
           <ScrollReveal delay={80}>
-            <button
-              type="button"
+            <div
+              role="button"
+              tabIndex={0}
               onClick={() => setSelectedDesign(heroDesign)}
-              className="group mt-10 grid w-full grid-cols-1 overflow-hidden rounded-3xl border border-line bg-surface/90 text-left shadow-sm transition-all hover:border-accent-border hover:shadow-lg lg:grid-cols-[1.2fr_0.8fr]"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setSelectedDesign(heroDesign);
+                }
+              }}
+              className="group mt-10 grid w-full cursor-pointer grid-cols-1 overflow-hidden rounded-3xl border border-line bg-surface/90 text-left shadow-sm transition-all hover:border-accent-border hover:shadow-lg lg:grid-cols-[1.2fr_0.8fr]"
             >
               <div className="overflow-hidden border-b border-line bg-surface-2 p-2.5 lg:border-b-0 lg:border-r">
                 <AutoSwitchImage
@@ -217,7 +231,7 @@ export function WorkArchivePage() {
                   </span>
                 </div>
               </div>
-            </button>
+            </div>
           </ScrollReveal>
         )}
 
@@ -225,10 +239,17 @@ export function WorkArchivePage() {
         <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {gridDesign.map((item, idx) => (
             <ScrollReveal key={item.id} delay={Math.min(idx * 70, 210)}>
-              <button
-                type="button"
+              <div
+                role="button"
+                tabIndex={0}
                 onClick={() => setSelectedDesign(item)}
-                className="group flex h-full w-full flex-col overflow-hidden rounded-3xl border border-line bg-surface/90 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-accent-border hover:shadow-lg"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedDesign(item);
+                  }
+                }}
+                className="group flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-3xl border border-line bg-surface/90 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-accent-border hover:shadow-lg"
               >
                 <div className="border-b border-line bg-surface-2 p-2">
                   <AutoSwitchImage
@@ -267,7 +288,7 @@ export function WorkArchivePage() {
                     </span>
                   </div>
                 </div>
-              </button>
+              </div>
             </ScrollReveal>
           ))}
         </div>

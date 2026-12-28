@@ -121,10 +121,17 @@ export function WorkGallery() {
             const zIndex = 30 - abs * 10;
 
             return (
-              <button
+              <div
                 key={slide.id}
-                type="button"
+                role="button"
+                tabIndex={visible ? 0 : -1}
                 onClick={() => setActiveIndex(idx)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setActiveIndex(idx);
+                  }
+                }}
                 aria-label={loc(slide.shortTitle)}
                 style={{
                   transform: `translate(-50%, -50%) translateX(${tx}px) scale(${scale})`,
@@ -132,7 +139,7 @@ export function WorkGallery() {
                   zIndex,
                   pointerEvents: visible ? 'auto' : 'none',
                 }}
-                className={`absolute left-1/2 top-1/2 w-[500px] overflow-hidden rounded-2xl border bg-surface p-2 text-left transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] lg:w-[540px] ${
+                className={`absolute left-1/2 top-1/2 w-[500px] cursor-pointer overflow-hidden rounded-2xl border bg-surface p-2 text-left transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] lg:w-[540px] ${
                   isCenter
                     ? 'border-accent-border shadow-2xl'
                     : 'border-line shadow-lg hover:border-accent-border/60'
@@ -141,9 +148,10 @@ export function WorkGallery() {
                 <AutoSwitchImage
                   photos={slide.photos}
                   aspectRatio="16/10"
+                  interactive={isCenter}
                   className="rounded-xl border border-line"
                 />
-              </button>
+              </div>
             );
           })}
 
@@ -194,6 +202,7 @@ export function WorkGallery() {
                   <AutoSwitchImage
                     photos={slide.photos}
                     aspectRatio="16/10"
+                    interactive={isFront}
                     className="h-full w-full rounded-xl border border-line"
                   />
                 </div>

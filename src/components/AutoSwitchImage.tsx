@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { ChevronLeft, ChevronRight, Pause } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import type { MediaSlot } from '../types/portfolio';
 import { SmartImage } from './SmartImage';
@@ -10,6 +10,9 @@ export function resolveMediaList(primary?: MediaSlot, extra?: MediaSlot[]): Medi
   if (Array.isArray(extra)) list.push(...extra);
   return list;
 }
+
+const HOLD_THRESHOLD_MS = 220;
+const MOVE_CANCEL_PX = 10;
 
 interface AutoSwitchImageProps {
   photos: MediaSlot[];
@@ -22,6 +25,7 @@ interface AutoSwitchImageProps {
   showControls?: boolean;
   priority?: boolean;
   fallbackLabel?: string;
+  interactive?: boolean;
 }
 
 export function AutoSwitchImage({
@@ -35,10 +39,23 @@ export function AutoSwitchImage({
   showControls = false,
   priority = false,
   fallbackLabel = 'Media Slot',
+  interactive = true,
 }: AutoSwitchImageProps) {
-  const { loc } = useLanguage();
+  const { lang, loc } = useLanguage();
   const [activeIndex, setActiveIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [isPressed, setIsPressed] = useState(false);
+  const [isHoldVisual, setIsHoldVisual] = useState(false);
+
+  const holdTimerRef = useRef<number | null>(null);
+  const suppressClickRef = useRef(false);
+  const gestureRef = useRef<{
+    x: number;
+    y: number;
+    time: number;
+    pointerId: number;
+    moved: boolean;
+  } | null>(null);
 
   const realPhotos = useMemo(
     () => photos.filter((p) => Boolean(p?.src?.trim())),
@@ -47,6 +64,18 @@ export function AutoSwitchImage({
 
   const count = realPhotos.length;
   const safeIndex = count > 0 ? activeIndex % count : 0;
+  const canInteract = interactive && count > 1;
+
+  const clearHoldTimer = () => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => clearHoldTimer();
+  }, []);
 
   useEffect(() => {
     if (count > 0 && activeIndex >= count) {
@@ -54,8 +83,9 @@ export function AutoSwitchImage({
     }
   }, [count, activeIndex]);
 
+  // Reset the full 5s timer whenever safeIndex changes (tap / dot / arrow)
   useEffect(() => {
-    if (count <= 1 || paused) return;
+    if (count <= 1 || hovered || isPressed) return;
     if (
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -66,7 +96,75 @@ export function AutoSwitchImage({
       setActiveIndex((prev) => (prev + 1) % count);
     }, intervalMs);
     return () => window.clearInterval(timer);
-  }, [count, paused, intervalMs]);
+  }, [count, safeIndex, hovered, isPressed, intervalMs]);
+
+  const isControlTarget = (target: EventTarget | null) =>
+    target instanceof Element && Boolean(target.closest('[data-autoswitch-control]'));
+
+  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (!canInteract || isControlTarget(e.target)) return;
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+
+    gestureRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      time: Date.now(),
+      pointerId: e.pointerId,
+      moved: false,
+    };
+    setIsPressed(true);
+    clearHoldTimer();
+    holdTimerRef.current = window.setTimeout(() => {
+      setIsHoldVisual(true);
+    }, HOLD_THRESHOLD_MS);
+  };
+
+  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    if (!g || g.pointerId !== e.pointerId) return;
+    if (Math.hypot(e.clientX - g.x, e.clientY - g.y) >= MOVE_CANCEL_PX) {
+      g.moved = true;
+      clearHoldTimer();
+      setIsHoldVisual(false);
+    }
+  };
+
+  const handlePointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    clearHoldTimer();
+    setIsPressed(false);
+    setIsHoldVisual(false);
+    gestureRef.current = null;
+
+    if (!canInteract || !g || g.pointerId !== e.pointerId || isControlTarget(e.target)) {
+      return;
+    }
+
+    const elapsed = Date.now() - g.time;
+    if (!g.moved) {
+      suppressClickRef.current = true;
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 250);
+      if (elapsed < HOLD_THRESHOLD_MS) {
+        setActiveIndex((prev) => (prev + 1) % count);
+      }
+    }
+  };
+
+  const handlePointerCancel = () => {
+    clearHoldTimer();
+    gestureRef.current = null;
+    setIsPressed(false);
+    setIsHoldVisual(false);
+  };
+
+  const handleContainerClick = (e: MouseEvent<HTMLDivElement>) => {
+    if (suppressClickRef.current) {
+      e.stopPropagation();
+      suppressClickRef.current = false;
+    }
+  };
 
   // 0 real photos -> single static dummy placeholder
   if (count === 0) {
@@ -104,13 +202,26 @@ export function AutoSwitchImage({
     );
   }
 
-  // >1 real photos -> single frame auto-switching every 5s
+  // >1 real photos -> 1 frame, auto-switch 5s, tap to advance, hold to pause
   return (
     <div
-      className={`group/autoswitch relative overflow-hidden bg-surface-2 ${className}`}
+      className={`group/autoswitch relative overflow-hidden bg-surface-2 ${
+        canInteract ? 'cursor-pointer select-none touch-pan-y' : ''
+      } ${className}`}
       style={aspectRatio ? { aspectRatio } : undefined}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => {
+        setHovered(false);
+        handlePointerCancel();
+      }}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
+      onClick={handleContainerClick}
+      onContextMenu={(e) => {
+        if (canInteract) e.preventDefault();
+      }}
     >
       {realPhotos.map((photo, idx) => {
         const isActive = idx === safeIndex;
@@ -118,15 +229,15 @@ export function AutoSwitchImage({
           <div
             key={`${photo.src}-${idx}`}
             aria-hidden={!isActive}
-            className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
-              isActive ? 'z-10 opacity-100' : 'z-0 opacity-0 pointer-events-none'
+            className={`absolute inset-0 transition-opacity duration-500 ease-in-out ${
+              isActive ? 'z-10 opacity-100' : 'pointer-events-none z-0 opacity-0'
             }`}
           >
             <SmartImage
               src={photo.src}
               alt={loc(photo.alt)}
               placeholderLabel={photo.placeholderLabel}
-              className="h-full w-full"
+              className="pointer-events-none h-full w-full"
               imgClassName={imgClassName}
               fit={fit}
               compact={compact}
@@ -136,11 +247,20 @@ export function AutoSwitchImage({
         );
       })}
 
+      {/* Hold/Pause indicator badge */}
+      {isHoldVisual && (
+        <div className="pointer-events-none absolute right-2.5 top-2.5 z-30 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 font-mono text-[10px] font-semibold text-white backdrop-blur-sm">
+          <Pause className="h-3 w-3" />
+          <span>{lang === 'id' ? 'Ditahan' : 'Paused'}</span>
+        </div>
+      )}
+
       {/* Prev/Next controls (optional, shown on hover/focus) */}
       {showControls && !compact && (
         <>
           <button
             type="button"
+            data-autoswitch-control="true"
             onClick={(e) => {
               e.stopPropagation();
               setActiveIndex((prev) => (prev - 1 + count) % count);
@@ -152,6 +272,7 @@ export function AutoSwitchImage({
           </button>
           <button
             type="button"
+            data-autoswitch-control="true"
             onClick={(e) => {
               e.stopPropagation();
               setActiveIndex((prev) => (prev + 1) % count);
@@ -171,6 +292,7 @@ export function AutoSwitchImage({
             <button
               key={idx}
               type="button"
+              data-autoswitch-control="true"
               onClick={(e) => {
                 e.stopPropagation();
                 setActiveIndex(idx);
