@@ -28,6 +28,9 @@ export function Trainings() {
                       photos={item.photos!}
                       aspectRatio="16/10"
                       showControls
+                      zoomable
+                      zoomTitle={item.title}
+                      zoomSubtitle={`${item.issuer} · ${item.year}`}
                       className="rounded-xl border border-line"
                     />
                   </div>

@@ -109,6 +109,9 @@ export function Experience() {
                           photos={exp.photos!}
                           aspectRatio="16/10"
                           showControls
+                          zoomable
+                          zoomTitle={exp.company}
+                          zoomSubtitle={`${loc(exp.role)} · ${loc(exp.period)}`}
                           className="rounded-lg border border-line"
                         />
                       </div>

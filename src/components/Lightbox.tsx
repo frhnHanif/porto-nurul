@@ -89,6 +89,8 @@ export function Lightbox({ work, onClose }: LightboxProps) {
             placeholderLabel={current.placeholderLabel}
             aspectRatio="16/10"
             fit="contain"
+            mediaType={current.mediaType}
+            videoControls
             className="rounded-xl border border-line"
           />
 
@@ -147,6 +149,7 @@ export function Lightbox({ work, onClose }: LightboxProps) {
                     alt={loc(frame.alt)}
                     placeholderLabel={`${idx + 1}`}
                     aspectRatio="4/3"
+                    mediaType={frame.mediaType}
                     compact
                   />
                 </button>

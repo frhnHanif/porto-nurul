@@ -74,6 +74,9 @@ export function CaseStudyModal({ project, onClose }: CaseStudyModalProps) {
               photos={resolveMediaList(project.cover, project.gallery)}
               aspectRatio="16/9"
               showControls
+              zoomable
+              zoomTitle={loc(project.title)}
+              zoomSubtitle={`${loc(project.organization)} · ${project.period}`}
               className="rounded-xl border border-line"
             />
           </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Image as ImageIcon } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { isVideoMedia } from '../lib/mediaUpload';
 
 interface SmartImageProps {
   src?: string;
@@ -12,6 +13,8 @@ interface SmartImageProps {
   fit?: 'cover' | 'contain';
   compact?: boolean;
   priority?: boolean;
+  mediaType?: 'image' | 'video';
+  videoControls?: boolean;
 }
 
 export function SmartImage({
@@ -24,6 +27,8 @@ export function SmartImage({
   fit = 'cover',
   compact = false,
   priority = false,
+  mediaType,
+  videoControls = false,
 }: SmartImageProps) {
   const { t } = useLanguage();
   const [failed, setFailed] = useState(false);
@@ -34,6 +39,7 @@ export function SmartImage({
 
   const trimmed = src?.trim() ?? '';
   const showPlaceholder = !trimmed || failed;
+  const isVideo = !showPlaceholder && isVideoMedia(trimmed, mediaType);
 
   return (
     <div
@@ -70,6 +76,26 @@ export function SmartImage({
             </div>
           </div>
         </div>
+      ) : isVideo ? (
+        <>
+          <video
+            src={trimmed}
+            autoPlay
+            loop
+            muted={!videoControls}
+            controls={videoControls}
+            playsInline
+            preload="metadata"
+            aria-label={alt}
+            onError={() => setFailed(true)}
+            className={`h-full w-full ${fit === 'contain' ? 'object-contain bg-black/5' : 'object-cover'} ${imgClassName}`}
+          />
+          {!videoControls && !compact && (
+            <span className="pointer-events-none absolute left-2.5 top-2.5 z-10 rounded-md bg-black/55 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-white backdrop-blur-sm">
+              Video
+            </span>
+          )}
+        </>
       ) : (
         <img
           src={trimmed}

@@ -34,6 +34,9 @@ export function Awards() {
                 photos={resolveMediaList(content.awardsCollage, content.awardsCollageGallery)}
                 aspectRatio={content.awardsCollage.aspectRatio || '4/5'}
                 showControls
+                zoomable
+                zoomTitle={t.awards.title}
+                zoomSubtitle={content.profile.fullName}
                 className="rounded-2xl border border-line"
               />
             </div>
@@ -89,6 +92,9 @@ export function Awards() {
                             photos={item.photos!}
                             aspectRatio="4/3"
                             compact
+                            zoomable
+                            zoomTitle={loc(item.title)}
+                            zoomSubtitle={`${item.event} · ${item.year}`}
                           />
                         </div>
                       ) : (

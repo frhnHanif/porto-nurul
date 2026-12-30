@@ -1,7 +1,7 @@
 import { useContent } from '../context/ContentContext';
 import { useLanguage } from '../context/LanguageContext';
+import { AutoSwitchImage } from './AutoSwitchImage';
 import { ScrollReveal } from './ScrollReveal';
-import { SmartImage } from './SmartImage';
 
 export function Capabilities() {
   const { content } = useContent();
@@ -78,11 +78,12 @@ export function Capabilities() {
                 </div>
 
                 <div className="mt-5 overflow-hidden rounded-2xl border border-line">
-                  <SmartImage
-                    src={bento.visualSlot.src}
-                    alt={loc(bento.visualSlot.alt)}
-                    placeholderLabel={bento.visualSlot.placeholderLabel}
+                  <AutoSwitchImage
+                    photos={[bento.visualSlot]}
                     aspectRatio={bento.visualSlot.aspectRatio || '16/7'}
+                    zoomable
+                    zoomTitle={loc(bento.title)}
+                    zoomSubtitle={t.capabilities.title}
                   />
                 </div>
 

@@ -29,6 +29,7 @@ export interface MediaSlot {
   alt: LocalizedText;
   placeholderLabel: string;
   aspectRatio: string;
+  mediaType?: 'image' | 'video';
 }
 
 export interface MetricItem {

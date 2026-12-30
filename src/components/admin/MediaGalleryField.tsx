@@ -8,6 +8,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { isVideoMedia } from '../../lib/mediaUpload';
 import type { MediaSlot } from '../../types/portfolio';
 import { SmartImage } from '../SmartImage';
 import type { DirectUploadFn } from './MediaSlotField';
@@ -19,7 +20,7 @@ interface MediaGalleryFieldProps {
   category: string;
   baseLabel: string;
   onChange: (next: MediaSlot[]) => void;
-  onOpenPicker: (onSelect: (url: string) => void) => void;
+  onOpenPicker: (onSelect: (url: string, mimeType?: string) => void) => void;
   onDirectUpload: DirectUploadFn;
 }
 
@@ -42,31 +43,35 @@ export function MediaGalleryField({
   const realCount = photos.filter((p) => Boolean(p.src?.trim())).length;
   const statusBadge =
     realCount === 0
-      ? { text: '0 foto (Dummy)', cls: 'border-line bg-surface text-muted' }
+      ? { text: '0 media (Dummy)', cls: 'border-line bg-surface text-muted' }
       : realCount === 1
-        ? { text: '1 foto (Statis)', cls: 'border-line bg-surface text-ink' }
+        ? { text: '1 media (Statis)', cls: 'border-line bg-surface text-ink' }
         : {
-            text: `${realCount} foto (Auto-switch 5 dtk)`,
+            text: `${realCount} media (Auto-switch 5 dtk)`,
             cls: 'border-accent-border bg-accent-soft text-accent',
           };
 
-  const makeSlot = (url: string, idx: number, name?: string): MediaSlot => ({
-    src: url,
-    alt: {
-      en: name || `${baseLabel} ${idx + 1}`,
-      id: name || `${baseLabel} ${idx + 1}`,
-    },
-    placeholderLabel: `${baseLabel} ${idx + 1}`,
-    aspectRatio: defaultAspectRatio,
-  });
+  const makeSlot = (url: string, idx: number, name?: string, mimeType?: string): MediaSlot => {
+    const isVideo = mimeType?.startsWith('video/') || isVideoMedia(url);
+    return {
+      src: url,
+      alt: {
+        en: name || `${baseLabel} ${idx + 1}`,
+        id: name || `${baseLabel} ${idx + 1}`,
+      },
+      placeholderLabel: `${baseLabel} ${idx + 1}`,
+      aspectRatio: defaultAspectRatio,
+      mediaType: isVideo ? 'video' : 'image',
+    };
+  };
 
-  const appendUrls = (items: Array<{ url: string; filename?: string }>) => {
+  const appendUrls = (items: Array<{ url: string; filename?: string; mimeType?: string }>) => {
     if (items.length === 0) return;
     // If current list only contains empty dummy slot(s), replace them cleanly
     const existingReal = photos.filter((p) => Boolean(p.src?.trim()));
     const nextSlots = [
       ...existingReal,
-      ...items.map((it, i) => makeSlot(it.url, existingReal.length + i, it.filename)),
+      ...items.map((it, i) => makeSlot(it.url, existingReal.length + i, it.filename, it.mimeType)),
     ];
     onChange(nextSlots);
   };
@@ -91,8 +96,11 @@ export function MediaGalleryField({
     try {
       const results = await onDirectUpload([file], category);
       if (results[0]) {
+        const isVideo = results[0].mimeType?.startsWith('video/') || isVideoMedia(results[0].url);
         onChange(
-          photos.map((p, i) => (i === idx ? { ...p, src: results[0].url } : p))
+          photos.map((p, i) =>
+            i === idx ? { ...p, src: results[0].url, mediaType: isVideo ? 'video' : 'image' } : p
+          )
         );
       }
     } finally {
@@ -147,7 +155,7 @@ export function MediaGalleryField({
             ref={multiFileRef}
             type="file"
             multiple
-            accept="image/jpeg,image/png,image/webp,image/gif"
+            accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
             onChange={handleMultiUpload}
             className="hidden"
           />
@@ -158,12 +166,12 @@ export function MediaGalleryField({
             className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 font-mono text-[10px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {uploading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
-            <span>{uploading ? 'Uploading...' : '+ Upload Foto'}</span>
+            <span>{uploading ? 'Uploading...' : '+ Upload Foto / Video'}</span>
           </button>
 
           <button
             type="button"
-            onClick={() => onOpenPicker((url) => appendUrls([{ url }]))}
+            onClick={() => onOpenPicker((url, mimeType) => appendUrls([{ url, mimeType }]))}
             className="inline-flex items-center gap-1 rounded-lg border border-accent-border bg-accent-soft px-2 py-1 font-mono text-[10px] font-semibold text-accent hover:opacity-85"
           >
             <ImagePlus className="h-3 w-3" />
@@ -219,6 +227,7 @@ export function MediaGalleryField({
                 alt={photo.alt.en || photo.placeholderLabel}
                 placeholderLabel={photo.placeholderLabel}
                 aspectRatio={defaultAspectRatio}
+                mediaType={photo.mediaType}
                 compact
                 className="rounded-lg border border-line"
               />
@@ -256,7 +265,7 @@ export function MediaGalleryField({
                     )}
                     <input
                       type="file"
-                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
                       onChange={(e) => void handleReplaceFile(idx, e)}
                       className="hidden"
                     />

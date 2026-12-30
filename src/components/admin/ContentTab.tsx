@@ -18,7 +18,7 @@ import { MediaSlotField, type DirectUploadFn } from './MediaSlotField';
 interface ContentTabProps {
   draft: PortfolioContent;
   onChange: (next: PortfolioContent) => void;
-  onOpenPicker: (onSelect: (url: string) => void) => void;
+  onOpenPicker: (onSelect: (url: string, mimeType?: string) => void) => void;
   onDirectUpload: DirectUploadFn;
 }
 

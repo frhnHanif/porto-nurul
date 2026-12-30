@@ -60,6 +60,9 @@ export function Organizations() {
                         photos={org.photos}
                         aspectRatio="4/3"
                         showControls
+                        zoomable
+                        zoomTitle={org.name}
+                        zoomSubtitle={`${loc(org.role)} · ${loc(org.period)}`}
                         className="rounded-xl border border-line"
                       />
                     </div>

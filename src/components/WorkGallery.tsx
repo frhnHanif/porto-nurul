@@ -149,6 +149,9 @@ export function WorkGallery() {
                   photos={slide.photos}
                   aspectRatio="16/10"
                   interactive={isCenter}
+                  zoomable={isCenter}
+                  zoomTitle={loc(slide.title)}
+                  zoomSubtitle={`${loc(slide.organization)} · ${slide.period}`}
                   className="rounded-xl border border-line"
                 />
               </div>
@@ -203,6 +206,9 @@ export function WorkGallery() {
                     photos={slide.photos}
                     aspectRatio="16/10"
                     interactive={isFront}
+                    zoomable={isFront}
+                    zoomTitle={loc(slide.title)}
+                    zoomSubtitle={`${loc(slide.organization)} · ${slide.period}`}
                     className="h-full w-full rounded-xl border border-line"
                   />
                 </div>

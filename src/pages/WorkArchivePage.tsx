@@ -88,6 +88,7 @@ export function WorkArchivePage() {
                   photos={resolveMediaList(project.cover, project.gallery)}
                   aspectRatio="16/10"
                   compact
+                  zoomable={false}
                 />
               </div>
 
@@ -187,6 +188,7 @@ export function WorkArchivePage() {
                   photos={resolveMediaList(heroDesign.cover, heroDesign.gallery)}
                   aspectRatio="16/10"
                   showControls
+                  zoomable={false}
                   className="h-full w-full rounded-2xl border border-line"
                 />
               </div>
@@ -256,6 +258,7 @@ export function WorkArchivePage() {
                     photos={resolveMediaList(item.cover, item.gallery)}
                     aspectRatio="4/3"
                     showControls
+                    zoomable={false}
                     className="rounded-2xl border border-line"
                   />
                 </div>

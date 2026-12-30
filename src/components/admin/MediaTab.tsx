@@ -6,7 +6,7 @@ import {
   type AuthStatus,
   type MediaAssetRow,
 } from '../../lib/api';
-import { uploadFileSmart } from '../../lib/mediaUpload';
+import { isVideoMedia, uploadFileSmart } from '../../lib/mediaUpload';
 import type { PortfolioContent } from '../../types/portfolio';
 import { SmartImage } from '../SmartImage';
 
@@ -80,8 +80,15 @@ export function MediaTab({
     return opts;
   }, [draft]);
 
-  const appendToMediaList = (list: MediaTabProps['draft']['projects'][0]['cover'][], url: string, label: string, ratio: string) => {
+  const appendToMediaList = (
+    list: MediaTabProps['draft']['projects'][0]['cover'][],
+    url: string,
+    label: string,
+    ratio: string,
+    mimeType?: string
+  ) => {
     const real = list.filter((x) => Boolean(x.src?.trim()));
+    const isVideo = mimeType?.startsWith('video/') || isVideoMedia(url);
     return [
       ...real,
       {
@@ -89,12 +96,15 @@ export function MediaTab({
         alt: { en: label, id: label },
         placeholderLabel: `${label} ${real.length + 1}`,
         aspectRatio: ratio,
+        mediaType: (isVideo ? 'video' : 'image') as 'image' | 'video',
       },
     ];
   };
 
-  const assignToSlot = (url: string, slotKey: string) => {
+  const assignToSlot = (url: string, slotKey: string, mimeType?: string) => {
     if (!slotKey) return;
+    const isVideo = mimeType?.startsWith('video/') || isVideoMedia(url);
+    const mt: 'image' | 'video' = isVideo ? 'video' : 'image';
     if (slotKey === 'hero-portrait') {
       onChange({ ...draft, hero: { ...draft.hero, portrait: { ...draft.hero.portrait, src: url } } });
     } else if (slotKey === 'about-portrait') {
@@ -103,13 +113,13 @@ export function MediaTab({
         about: { ...draft.about, portrait: { ...draft.about.portrait, src: url } },
       });
     } else if (slotKey === 'awards-collage') {
-      onChange({ ...draft, awardsCollage: { ...draft.awardsCollage, src: url } });
+      onChange({ ...draft, awardsCollage: { ...draft.awardsCollage, src: url, mediaType: mt } });
     } else if (slotKey === 'design-slide') {
       onChange({
         ...draft,
         designShowcaseSlide: {
           ...draft.designShowcaseSlide,
-          cover: { ...draft.designShowcaseSlide.cover, src: url },
+          cover: { ...draft.designShowcaseSlide.cover, src: url, mediaType: mt },
         },
       });
     } else if (slotKey === 'cv-pdf') {
@@ -121,7 +131,7 @@ export function MediaTab({
       onChange({
         ...draft,
         projects: draft.projects.map((p) =>
-          p.id === id ? { ...p, cover: { ...p.cover, src: url } } : p
+          p.id === id ? { ...p, cover: { ...p.cover, src: url, mediaType: mt } } : p
         ),
       });
     } else if (slotKey.startsWith('design:')) {
@@ -129,7 +139,7 @@ export function MediaTab({
       onChange({
         ...draft,
         designWorks: draft.designWorks.map((d) =>
-          d.id === id ? { ...d, cover: { ...d.cover, src: url } } : d
+          d.id === id ? { ...d, cover: { ...d.cover, src: url, mediaType: mt } } : d
         ),
       });
     } else if (slotKey.startsWith('exp:')) {
@@ -138,7 +148,7 @@ export function MediaTab({
         ...draft,
         experiences: draft.experiences.map((ex) =>
           ex.id === id
-            ? { ...ex, photos: appendToMediaList(ex.photos ?? [], url, ex.company, '16/10') }
+            ? { ...ex, photos: appendToMediaList(ex.photos ?? [], url, ex.company, '16/10', mimeType) }
             : ex
         ),
       });
@@ -148,7 +158,7 @@ export function MediaTab({
         ...draft,
         trainings: draft.trainings.map((tr) =>
           tr.id === id
-            ? { ...tr, photos: appendToMediaList(tr.photos ?? [], url, tr.title, '16/10') }
+            ? { ...tr, photos: appendToMediaList(tr.photos ?? [], url, tr.title, '16/10', mimeType) }
             : tr
         ),
       });
@@ -158,7 +168,7 @@ export function MediaTab({
         ...draft,
         awards: draft.awards.map((aw) =>
           aw.id === id
-            ? { ...aw, photos: appendToMediaList(aw.photos ?? [], url, aw.title.en, '4/3') }
+            ? { ...aw, photos: appendToMediaList(aw.photos ?? [], url, aw.title.en, '4/3', mimeType) }
             : aw
         ),
       });
@@ -168,7 +178,7 @@ export function MediaTab({
         ...draft,
         organizations: draft.organizations.map((o) =>
           o.id === id
-            ? { ...o, photos: appendToMediaList(o.photos, url, o.name, '4/3') }
+            ? { ...o, photos: appendToMediaList(o.photos, url, o.name, '4/3', mimeType) }
             : o
         ),
       });
@@ -300,7 +310,7 @@ export function MediaTab({
         <div className="rounded-2xl border border-line bg-surface p-5">
           <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
             <Upload className="h-4 w-4 text-accent" />
-            <span>Upload Files (JPG, PNG, WebP, GIF, PDF · max 3.2 MB each)</span>
+            <span>Upload Files (JPG, PNG, WebP, GIF, PDF · 3.2 MB | MP4, WebM, MOV · 50 MB)</span>
           </h3>
           <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             <select
@@ -338,7 +348,7 @@ export function MediaTab({
             ref={fileRef}
             type="file"
             multiple
-            accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
+            accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,video/mp4,video/webm,video/quicktime"
             onChange={handleFileChange}
             className="hidden"
           />
@@ -414,6 +424,10 @@ export function MediaTab({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {assets.map((asset) => {
               const isPdf = asset.mime_type === 'application/pdf' || asset.url.toLowerCase().endsWith('.pdf');
+              const isVideo = isVideoMedia(
+                asset.url,
+                asset.mime_type?.startsWith('video/') ? 'video' : undefined
+              );
               const selectedSlot = targetSlotMap[asset.id] ?? '';
               return (
                 <div
@@ -432,6 +446,7 @@ export function MediaTab({
                         alt={asset.alt_en || asset.filename}
                         placeholderLabel={asset.filename}
                         aspectRatio="16/10"
+                        mediaType={isVideo ? 'video' : 'image'}
                         className="rounded-xl border border-line"
                       />
                     )}
@@ -463,7 +478,7 @@ export function MediaTab({
                       <button
                         type="button"
                         disabled={!selectedSlot}
-                        onClick={() => assignToSlot(asset.url, selectedSlot)}
+                        onClick={() => assignToSlot(asset.url, selectedSlot, asset.mime_type ?? undefined)}
                         className="rounded-lg bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-white disabled:opacity-40"
                       >
                         Use

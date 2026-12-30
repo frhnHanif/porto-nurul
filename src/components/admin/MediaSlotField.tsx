@@ -6,16 +6,17 @@ import { SmartImage } from '../SmartImage';
 export type DirectUploadFn = (
   files: File[],
   category: string
-) => Promise<Array<{ url: string; filename: string }>>;
+) => Promise<Array<{ url: string; filename: string; mimeType?: string }>>;
 
 interface MediaSlotFieldProps {
   label: string;
   slot: MediaSlot;
   category?: string;
   onChange: (next: MediaSlot) => void;
-  onOpenPicker: (onSelect: (url: string) => void) => void;
+  onOpenPicker: (onSelect: (url: string, mimeType?: string) => void) => void;
   onDirectUpload: DirectUploadFn;
   acceptPdf?: boolean;
+  allowVideo?: boolean;
 }
 
 export function MediaSlotField({
@@ -26,6 +27,7 @@ export function MediaSlotField({
   onOpenPicker,
   onDirectUpload,
   acceptPdf = false,
+  allowVideo = false,
 }: MediaSlotFieldProps) {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -37,7 +39,11 @@ export function MediaSlotField({
     try {
       const results = await onDirectUpload([file], category);
       if (results[0]) {
-        onChange({ ...slot, src: results[0].url });
+        onChange({
+          ...slot,
+          src: results[0].url,
+          mediaType: results[0].mimeType?.startsWith('video/') ? 'video' : 'image',
+        });
       }
     } finally {
       setUploading(false);
@@ -55,11 +61,13 @@ export function MediaSlotField({
           <input
             ref={fileRef}
             type="file"
-            accept={
-              acceptPdf
-                ? 'image/jpeg,image/png,image/webp,image/gif,application/pdf'
-                : 'image/jpeg,image/png,image/webp,image/gif'
-            }
+            accept={[
+              'image/jpeg,image/png,image/webp,image/gif',
+              acceptPdf ? 'application/pdf' : '',
+              allowVideo ? 'video/mp4,video/webm,video/quicktime' : '',
+            ]
+              .filter(Boolean)
+              .join(',')}
             onChange={handleFile}
             className="hidden"
           />
@@ -74,7 +82,15 @@ export function MediaSlotField({
           </button>
           <button
             type="button"
-            onClick={() => onOpenPicker((url) => onChange({ ...slot, src: url }))}
+            onClick={() =>
+              onOpenPicker((url, mimeType) =>
+                onChange({
+                  ...slot,
+                  src: url,
+                  mediaType: mimeType?.startsWith('video/') ? 'video' : 'image',
+                })
+              )
+            }
             className="inline-flex items-center gap-1 rounded-lg border border-accent-border bg-accent-soft px-2 py-1 font-mono text-[10px] font-semibold text-accent transition-opacity hover:opacity-85"
           >
             <ImagePlus className="h-3 w-3" />
@@ -101,6 +117,7 @@ export function MediaSlotField({
             alt={slot.alt.en || slot.placeholderLabel}
             placeholderLabel={slot.placeholderLabel}
             aspectRatio={slot.aspectRatio || '4/3'}
+            mediaType={slot.mediaType}
             compact
           />
         </div>

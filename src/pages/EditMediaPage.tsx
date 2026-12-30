@@ -30,7 +30,7 @@ import {
   type ContactMessageRow,
   type MediaAssetRow,
 } from '../lib/api';
-import { uploadFileSmart } from '../lib/mediaUpload';
+import { isVideoMedia, uploadFileSmart } from '../lib/mediaUpload';
 import type { PortfolioContent } from '../types/portfolio';
 
 type AdminTab = 'layout' | 'content' | 'media' | 'inbox';
@@ -46,7 +46,9 @@ export function EditMediaPage() {
   const [assets, setAssets] = useState<MediaAssetRow[]>([]);
   const [messages, setMessages] = useState<ContactMessageRow[]>([]);
   const [toast, setToast] = useState<string | null>(null);
-  const [pickerCallback, setPickerCallback] = useState<((url: string) => void) | null>(null);
+  const [pickerCallback, setPickerCallback] = useState<
+    ((url: string, mimeType?: string) => void) | null
+  >(null);
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -142,7 +144,11 @@ export function EditMediaPage() {
     if (errors.length > 0) {
       notify(errors[0]);
     }
-    return uploaded.map((a) => ({ url: a.url, filename: a.filename }));
+    return uploaded.map((a) => ({
+      url: a.url,
+      filename: a.filename,
+      mimeType: a.mime_type ?? undefined,
+    }));
   };
 
   const tabs: Array<{ key: AdminTab; label: string; icon: typeof LayoutList }> = [
@@ -310,12 +316,16 @@ export function EditMediaPage() {
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {assets.map((asset) => {
                   const isPdf = asset.mime_type === 'application/pdf' || asset.url.toLowerCase().endsWith('.pdf');
+                  const isVideo = isVideoMedia(
+                    asset.url,
+                    asset.mime_type?.startsWith('video/') ? 'video' : undefined
+                  );
                   return (
                     <button
                       key={asset.id}
                       type="button"
                       onClick={() => {
-                        pickerCallback(asset.url);
+                        pickerCallback(asset.url, asset.mime_type ?? undefined);
                         setPickerCallback(null);
                         notify(`Picked "${asset.filename}"`);
                       }}
@@ -332,6 +342,7 @@ export function EditMediaPage() {
                           alt={asset.filename}
                           placeholderLabel={asset.filename}
                           aspectRatio="16/10"
+                          mediaType={isVideo ? 'video' : 'image'}
                           className="rounded-lg border border-line"
                           compact
                         />

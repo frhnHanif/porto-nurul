@@ -73,6 +73,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       mimeType?: string;
       base64Data?: string;
       url?: string;
+      blobPathname?: string | null;
+      sizeBytes?: number | null;
       category?: string;
       altEn?: string;
       altId?: string;
@@ -133,10 +135,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
         const safeName = sanitizeFilename(body.filename || url.split('/').pop() || 'external-media');
         const mimeType = (body.mimeType ?? 'image/external').slice(0, 100);
+        const blobPathname =
+          typeof body.blobPathname === 'string' && body.blobPathname.trim()
+            ? body.blobPathname.trim().slice(0, 500)
+            : null;
+        const sizeBytes =
+          typeof body.sizeBytes === 'number' && Number.isFinite(body.sizeBytes) && body.sizeBytes >= 0
+            ? Math.round(body.sizeBytes)
+            : null;
 
         const inserted = (await sql`
           INSERT INTO media_assets (url, blob_pathname, filename, mime_type, size_bytes, category, alt_en, alt_id)
-          VALUES (${url}, ${null}, ${safeName}, ${mimeType}, ${null}, ${category}, ${altEn}, ${altId})
+          VALUES (${url}, ${blobPathname}, ${safeName}, ${mimeType}, ${sizeBytes}, ${category}, ${altEn}, ${altId})
           RETURNING id, url, blob_pathname, filename, mime_type, size_bytes, category, alt_en, alt_id, created_at
         `) as Array<Record<string, unknown>>;
 

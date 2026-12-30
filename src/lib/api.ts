@@ -231,6 +231,8 @@ export async function addMediaByUrl(input: {
   url: string;
   filename: string;
   mimeType?: string;
+  blobPathname?: string | null;
+  sizeBytes?: number | null;
   category: string;
   altEn: string;
   altId: string;
