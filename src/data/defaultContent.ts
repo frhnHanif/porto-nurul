@@ -10,25 +10,25 @@ export const defaultContent: PortfolioContent = {
       navLabel: { en: 'Home', id: 'Beranda' },
     },
     {
-      id: 'work',
+      id: 'about',
       order: 2,
+      visible: true,
+      showInNavbar: true,
+      navLabel: { en: 'About', id: 'Tentang' },
+    },
+    {
+      id: 'work',
+      order: 3,
       visible: true,
       showInNavbar: true,
       navLabel: { en: 'Projects', id: 'Proyek' },
     },
     {
       id: 'what-i-can-do',
-      order: 3,
-      visible: true,
-      showInNavbar: true,
-      navLabel: { en: 'Capabilities', id: 'Keahlian' },
-    },
-    {
-      id: 'about',
       order: 4,
       visible: true,
       showInNavbar: true,
-      navLabel: { en: 'About', id: 'Tentang' },
+      navLabel: { en: 'Capabilities', id: 'Keahlian' },
     },
     {
       id: 'experience',
@@ -81,6 +81,7 @@ export const defaultContent: PortfolioContent = {
   },
   hero: {
     marqueeText: 'NURUL HIDAYAH',
+    backdropTitle: 'PORTFOLIO',
     tagline: {
       en: 'Chemical Engineer • Process Analyst • Visual Communicator',
       id: 'Sarjana Teknik Kimia • Analis Proses • Komunikator Visual',
@@ -97,6 +98,15 @@ export const defaultContent: PortfolioContent = {
       },
       placeholderLabel: 'Hero Portrait (Cutout)',
       aspectRatio: '3/4',
+    },
+    backgroundPhoto: {
+      src: '',
+      alt: {
+        en: 'Full-width hero background photo',
+        id: 'Foto background hero lebar penuh',
+      },
+      placeholderLabel: 'Hero Background Photo (Full-Width)',
+      aspectRatio: '16/9',
     },
   },
   about: {

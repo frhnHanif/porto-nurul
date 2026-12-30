@@ -341,11 +341,17 @@ export function ContentTab({
             <h3 className="text-sm font-bold text-ink">Hero Section</h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className={labelCls}>Marquee Text</label>
+                <label className={labelCls}>Backdrop Title (behind portrait)</label>
                 <input
                   className={inputCls}
-                  value={draft.hero.marqueeText}
-                  onChange={(e) => onChange({ ...draft, hero: { ...draft.hero, marqueeText: e.target.value } })}
+                  value={draft.hero.backdropTitle ?? 'PORTFOLIO'}
+                  onChange={(e) =>
+                    onChange({
+                      ...draft,
+                      hero: { ...draft.hero, backdropTitle: e.target.value },
+                    })
+                  }
+                  placeholder="PORTFOLIO"
                 />
               </div>
               <div>
@@ -376,10 +382,31 @@ export function ContentTab({
               />
             </div>
             <MediaSlotField
-              label="Hero Portrait"
+              label="Hero Portrait (PNG cutout)"
               category="profile"
               slot={draft.hero.portrait}
               onChange={(portrait) => onChange({ ...draft, hero: { ...draft.hero, portrait } })}
+              onOpenPicker={onOpenPicker}
+              onDirectUpload={onDirectUpload}
+            />
+            <MediaSlotField
+              label="Hero Background Photo (full width, 16:9)"
+              category="profile"
+              slot={
+                draft.hero.backgroundPhoto ??
+                draft.hero.foregroundOverlay ??
+                emptySlot('Hero Background Photo (Full-Width)', '16/9')
+              }
+              onChange={(backgroundPhoto) =>
+                onChange({
+                  ...draft,
+                  hero: {
+                    ...draft.hero,
+                    backgroundPhoto,
+                    foregroundOverlay: undefined,
+                  },
+                })
+              }
               onOpenPicker={onOpenPicker}
               onDirectUpload={onDirectUpload}
             />

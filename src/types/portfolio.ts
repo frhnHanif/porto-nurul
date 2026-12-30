@@ -171,9 +171,12 @@ export interface PortfolioContent {
   };
   hero: {
     marqueeText: string;
+    backdropTitle?: string;
     tagline: LocalizedText;
     availabilityBadge: LocalizedText;
     portrait: MediaSlot;
+    backgroundPhoto?: MediaSlot;
+    foregroundOverlay?: MediaSlot;
   };
   about: {
     headline: LocalizedText;
